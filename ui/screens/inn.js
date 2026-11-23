@@ -376,7 +376,7 @@ export function stashScreen(ctx) {
       U.tab === 'card' ? h('h3', { text: `デッキ ${deck.length}枚（${P.deckMin}〜${P.deckMax}枚）` }) : null,
       U.tab === 'card' ? h('div.things.deck', {}, sorted(deck).map(el)) : null,
       h('div.filters', {}, [
-        sel('sort', '並び', SORTS.slice(1)),
+        (() => { const x = h('select', { onchange: () => { U.sort = x.value; render(); } }, SORTS.map(([v, t]) => h('option', { value: v }, [`並び：${t}`]))); x.value = U.sort; return x; })(),
         ...(U.tab === 'card' ? [
           sel('cat', 'カテゴリ：全部', base.balance.tiers.categories.map((c) => [c, c])),
           sel('rar', 'レアリティ：全部', base.balance.rarity.order.map((r) => [r, r])),
