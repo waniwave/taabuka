@@ -561,3 +561,4 @@ button { font: inherit; color: inherit; }
 .card .cmbmk { position: absolute; left: 3px; top: 38px; font-size: 16px; font-weight: 900; color: var(--acc); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
 .cmb { color: var(--acc); font-weight: 700; }
 #tip .cmb { color: #ffb08a; }
+.zrow .zfx { grid-column: 1 / -1; font-size: 13px; color: var(--ink); opacity: .8; margin: -4px 0 4px; }
