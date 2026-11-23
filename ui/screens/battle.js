@@ -41,7 +41,7 @@ export function battleScreen(o) {
   function render() {
     refs = { cards: new Map(), foes: new Map(), slots: new Map(), seats: new Map() };
     if (B.enemies[st.target]?.dead || st.target < 0) st.target = B.enemies.findIndex((e) => !e.dead);
-    root.replaceChildren(renderTop(), renderBanzuke(), renderFoes(), renderSeats(), renderGuest(), renderCalc(), renderHand(), renderOps());
+    root.replaceChildren(renderTop(), renderBanzuke(), renderFoes(), renderSeats(), renderInfo(), renderCalc(), renderHand(), renderOps());
     updateCalc();
     renderSides();
   }
@@ -164,15 +164,16 @@ export function battleScreen(o) {
     return el;
   }
 
-  function renderGuest() {
-    const line = B.guest ? guestStatus(B, env) : '';
-    const el = h('div.guestline', { text: line });
-    if (B.guest) {
-      const g = content.guests[B.guestSwap || B.guest];
-      const m = g?.mechanic ? content.vocab.get('mechanic', g.mechanic) : null;
-      const relics = B.relics.map((r) => content.relics[r.id]).filter(Boolean);
-      tip(el, () => `<b>${esc(g?.name ?? '')}</b><br>${esc(m?.text ?? '')}${relics.length ? `<br><span class="q">置物：${relics.map((d) => `${esc(d.name)}（${kwLines(d).join(' ')}）`).join('、')}</span>` : ''}`);
-    }
+  // 説明欄：押した札・敵・席・番付の説明がここに出る。何も押していないときは宿泊客の仕組み
+  function guestInfo() {
+    if (!B.guest) return '<span class="q">札・敵・席・番付を押すと、ここに説明が出ます</span>';
+    const g = content.guests[B.guestSwap || B.guest];
+    const m = g?.mechanic ? content.vocab.get('mechanic', g.mechanic) : null;
+    const relics = B.relics.map((r) => content.relics[r.id]).filter(Boolean);
+    return `<b>${esc(g?.name ?? '')}</b>　${esc(guestStatus(B, env))}<br><span class="q">${esc(m?.text ?? '')}</span>${relics.length ? `<br><span class="q">置物：${relics.map((d) => `${esc(d.name)}（${kwLines(d).join(' ')}）`).join('、')}</span>` : ''}`;
+  }
+  function renderInfo() {
+    const el = h('section.infobox', { html: guestInfo() });
     refs.guest = el;
     return el;
   }
