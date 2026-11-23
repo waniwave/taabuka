@@ -158,7 +158,8 @@ export function intentText(env, e, B = null) {
     case '封じ': {
       if (arg !== '最多カテゴリ') return { text: `封じ（${arg}）` };
       const c = B ? mostCategory(B, env) : null;
-      return { text: c ? `封じ〈${c}〉${env.balance.hands.sealTurns ?? 2}T` : '封じ（一番多いカテゴリ）', warn: true };
+      const n = env.balance.hands.sealTurns ?? 1;
+      return { text: c ? `封じ〈${c}〉${n > 1 ? `${n}T` : ''}` : '封じ（一番多いカテゴリ）', warn: true };
     }
     case '格下げ': return { text: `格下げ ${arg ?? 1}`, calm: true };
     case '呼ぶ': return { text: '呼ぶ', calm: true };

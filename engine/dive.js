@@ -26,6 +26,8 @@ export function layerList(content) {
 export function layerAt(content, floor) {
   return layerList(content).find((L) => floor >= L.floors[0] && floor <= L.floors[1]) ?? null;
 }
+/** ワープできる階（2層め以降の各層の入口。底は除く） */
+export function warpFloors(content) { return layerList(content).slice(1).filter((L) => L.floors[1] > L.floors[0] && L.floors[1] < 9999).map((L) => L.floors[0]); }
 /** 層の番号（1から） */
 export function layerNo(content, L) { return layerList(content).indexOf(L) + 1; }
 /** 層の最後の階か（層主戦がある） */
@@ -121,7 +123,10 @@ export function createDive(base, o) {
       D.guestState[ch.key] = balance.tiers.categories.reduce((best, cat) => ((n[cat] || 0) > (n[best] || 0) ? cat : best), balance.tiers.categories[0]);
     }
   }
-  enterFloor(base, D, 1);
+  // ワープ：到達した層の入口から始める（content の層の最初の階だけ）
+  const start = o.startFloor && warpFloors(content).includes(o.startFloor) ? o.startFloor : 1;
+  if (start > 1) D.warped = start;
+  enterFloor(base, D, start);
   return D;
 }
 

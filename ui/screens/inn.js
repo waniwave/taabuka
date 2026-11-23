@@ -3,14 +3,14 @@
 
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
 import { thingEl, pickThing } from '../things.js';
-import { slotLabel, rarOfCard } from '../labels.js';
+import { slotLabel, rarOfCard, ATTR_KIND, attrExplain } from '../labels.js';
 import { num as format } from '../num.js';
 import { SE } from '../audio/audio.js';
 import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
   facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
-  shikomiMenu, applyShikomi, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf,
+  shikomiMenu, applyShikomi, basicGoods, buyBasic, deckGoods, buyDeck, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
 const FAC_TEXT = {
@@ -79,10 +79,10 @@ export function innScreen(ctx) {
       const up = upgradeInfo(base, H, f.id);
       const row = h('button.facrow', { type: 'button', onclick: () => ctx.go.facility(f.id) }, [
         h('div.fn', {}, [h('b', { text: f.name }), h('span.lv', { text: `Lv${lv}` })]),
-        h('div.fe', { text: effText(base, H, f.id, lv) }),
+        h('div.fp', { text: f.text ?? '' }),
+        h('div.fe', { text: `いま：${effText(base, H, f.id, lv)}` }),
         h(`div.fu${up.ok ? '.ok' : ''}`, { text: up.max ? '―' : up.next?.ready === false ? '―' : up.ok ? '改装できる' : `次 ${costText(base, up.cost)}` }),
       ]);
-      tip(row, () => `<b>${esc(f.name)} Lv${lv}</b><br>${esc(f.text ?? '')}<br>${esc(effText(base, H, f.id, lv))}${up.next ? `<br><span class="q">Lv${up.lv}：${esc(effText(base, H, f.id, up.lv))}（${esc(costText(base, up.cost))}）${up.next.ready === false ? '・まだ' : ''}</span>` : ''}`);
       return row;
     });
     const room = stashRoom(base, H);
@@ -115,6 +115,7 @@ export function facilityScreen(ctx, id) {
   const def = facilityDef(base, id);
   const root = h('div.scr.inn.fac');
   const act = (fn) => { if (guard(fn)) { ctx.save(); render(); } };
+  const ui = {};
 
   // 質屋（帳場Lv3）：質札を2枚まで借りる。脱出で返して謝礼（売値の半分）、未帰還で売値が借金
   function pawnPart() {
@@ -134,7 +135,7 @@ export function facilityScreen(ctx, id) {
         return el;
       })),
       held.length ? h('button.btn', { type: 'button', onclick: async () => {
-        const u = await pick(app, '返す質札', held.map((x) => ({ label: nameOf(base, x), value: x.uid })));
+        const u = await pickThing(base, app, '返す質札', held, { yes: '返す' });
         if (u) act(() => returnPawn(base, H, u));
       } }, ['借りた質札を返す']) : null,
       h('p.q', { text: '脱出で返すと売値の半分の謝礼。未帰還で失うと売値が借金になる。' }),
@@ -146,16 +147,33 @@ export function facilityScreen(ctx, id) {
     switch (id) {
       case 'chouba': {
         const goods = choubaGoods(base, H);
+        const cats = base.balance.tiers.categories;
+        ui.cat ||= cats[0];
+        const basics = basicGoods(base, H, ui.cat);
+        const dk = deckGoods(base, H, ui.cat);
+        const D = base.balance.economy.inn.decks;
         return [
-          h('p.q', { text: '品揃えは潜るたびに替わる。' }),
-          h('div.shopgrid', {}, goods.map((g) => {
-            const el = thingEl(base, { type: 'card', id: g.id, origin: 'orig', uid: `g${g.i}` }, { onclick: () => act(() => buyChouba(base, H, g.i)) });
-            el.classList.add('shopcell');
+          h('h3', { text: '今日の品（潜るたびに替わる）' }),
+          h('div.things.list', {}, goods.map((g) => {
+            const el = thingEl(base, { type: 'card', id: g.id, origin: 'orig', uid: `g${g.i}` }, { price: g.sold ? '売れた' : `宿銭 ${g.price}`, onclick: () => { if (!g.sold) act(() => { buyChouba(base, H, g.i); toast('買った（蔵に入れた）'); }); } });
             if (g.sold) el.classList.add('sold');
             if (!g.sold && H.zeni < g.price) el.classList.add('cant');
-            el.append(h('span.price', { text: g.sold ? '売れた' : g.price }));
             return el;
           })),
+          h('h3', { text: '基礎札と構築済みデッキ（いつでも買える）' }),
+          h('p.q', { text: 'カテゴリを選ぶと、その基礎札（並の札）と、それだけで組んだデッキが買える。帳場ではレアより上は売っていない。' }),
+          h('div.chips.cats', {}, cats.map((c) => h(`button.chip${c === ui.cat ? '.on' : ''}`, { type: 'button', onclick: () => { ui.cat = c; render(); } }, [c]))),
+          h('div.things.list', {}, basics.map((g) => {
+            const el = thingEl(base, { type: 'card', id: g.id, origin: 'orig', uid: `b${g.id}` }, { price: `宿銭 ${g.price}`, onclick: () => act(() => { buyBasic(base, H, ui.cat, g.id); toast('買った（蔵に入れた）'); }) });
+            if (H.zeni < g.price) el.classList.add('cant');
+            return el;
+          })),
+          dk ? h('div.deckgood', {}, [
+            h('div', {}, [h('b', { text: `〈${ui.cat}〉の構築済みデッキ ${dk.ids.length}枚` }), h('div.q', { text: [...new Set(dk.ids)].map((id) => base.content.cards[id].name).join('、') })]),
+            h('button.btn.main', { type: 'button', disabled: H.zeni < dk.price, onclick: async () => {
+              if (await confirmSheet(app, `〈${ui.cat}〉のデッキを買う（宿銭${dk.price}）`, '買うとそのままデッキになる。今のデッキの札は蔵に戻る。', '買ってデッキにする')) act(() => { buyDeck(base, H, ui.cat, true); toast('デッキを入れ替えた'); });
+            } }, [`買う ${dk.price}`]),
+          ]) : h('p.q', { text: `構築済みデッキは帳場Lv${D.fromLevel}から` }),
           ...pawnPart(),
           canTakeStarter(base, H) ? h('button.btn', { type: 'button', onclick: () => act(() => { takeStarter(base, H); toast('素泊まりセットを受け取った'); }) }, ['素泊まりセットを受け取る（20枚）']) : h('p.q', { text: `蔵の札が${base.balance.economy.inn.starterBelow}枚未満になると、素泊まりセット（初期デッキ）を渡す。` }),
         ];
@@ -168,9 +186,10 @@ export function facilityScreen(ctx, id) {
           f.copyUpTo ? h('button.btn', { type: 'button', onclick: async () => {
             const cards = H.stash.filter((x) => copyInfo(base, H, x.uid).ok);
             if (!cards.length) { toast('複製できる札が無い'); return; }
-            const u = await pick(app, `複製（売値×${base.balance.economy.inn.copy.sellMul}＋${base.content.souvenirs[base.balance.economy.inn.copy.souvenir]?.name}）`, cards.map((x) => ({ label: `${nameOf(base, x)}（${copyInfo(base, H, x.uid).zeni}）`, value: x.uid })));
+            const cp = base.balance.economy.inn.copy;
+            const u = await pickThing(base, app, '複製する札を選ぶ', cards, { note: `写しを1枚作る。代金は売値×${cp.sellMul}と${base.content.souvenirs[cp.souvenir]?.name}1つ。写しは版と判を持たず、仕込みは写る`, yes: '複製する', price: (x) => `代金 ${copyInfo(base, H, x.uid).zeni}` });
             if (u) act(() => { copyCard(base, H, u); toast('写しを作った'); });
-          } }, ['複製する']) : h('p.q', { text: 'Lv2で複製（写し：版と判を持たず、仕込みは写る）。' }),
+          } }, ['札を複製する（写しを作る）']) : h('p.q', { text: 'Lv2で複製ができる（写し：版と判を持たず、仕込みは写る）。' }),
         ];
       }
       case 'monooki': {
@@ -193,13 +212,24 @@ export function facilityScreen(ctx, id) {
       case 'shikomi': {
         const menu = shikomiMenu(base, H);
         const sv = base.content.souvenirs[base.balance.economy.inn.shikomiCost.souvenir]?.name;
+        const kinds = ['enh', 'ed', 'seal'];
         return [
           h('p.q', { text: `付けるたびに宿銭＋${sv}1つ。付け直すと前のものは消える。` }),
-          h('div.chips', {}, menu.map((m) => h('button.chip', { type: 'button', onclick: async () => {
-            const cards = H.stash.filter((x) => x.type === 'card' && (m.kind === 'enh' || x.origin !== 'copy'));
-            const u = await pick(app, `${m.name}（${m.zeni}）を付ける札`, cards.map((x) => ({ label: `${nameOf(base, x)}${x[m.kind] ? `［${x[m.kind]}］` : ''}`, value: x.uid })));
-            if (u) act(() => { applyShikomi(base, H, u, m.kind, m.name); toast(`${m.name}を付けた`); });
-          } }, [`${m.name} ${m.zeni}`]))),
+          ...kinds.flatMap((k) => {
+            const ms = menu.filter((m) => m.kind === k);
+            return [
+              h('h3', { text: ATTR_KIND[k].ja }),
+              h('p.q', { text: ATTR_KIND[k].what }),
+              ms.length ? h('div.mlist', {}, ms.map((m) => h('div.attrrow', {}, [
+                h('div', {}, [h('b', { text: m.name }), h('div.ax', { text: attrExplain(base.balance, k, m.name) })]),
+                h('button.btn', { type: 'button', onclick: async () => {
+                  const cards = H.stash.filter((x) => x.type === 'card' && (m.kind === 'enh' || x.origin !== 'copy'));
+                  const u = await pickThing(base, app, `「${m.name}」を付ける札`, cards, { note: `${attrExplain(base.balance, k, m.name)}（宿銭${m.zeni}＋${sv}1つ）`, yes: '付ける' });
+                  if (u) act(() => { applyShikomi(base, H, u, m.kind, m.name); toast(`${m.name}を付けた`); });
+                } }, [`付ける ${m.zeni}`]),
+              ]))) : h('p.q', { text: '改装すると使える' }),
+            ];
+          }),
           ...fuseBlock(),
         ];
       }
@@ -224,7 +254,7 @@ export function facilityScreen(ctx, id) {
       h('p.q', { text: `同じ札・同じレアリティを${R.fuse.count}枚で、1段上の1枚に。作れるのは${R.fuse.max}まで（ユニーク・ミシックは拾うしかない）` }),
       ready.length
         ? h('div.mlist', {}, ready.map(({ g, info }) => h('div.itemrow', {}, [
-          h('span', { text: `${nameOf(base, g[0])}（${rarOfCard(base.balance, g[0], base.content.cards[g[0].id])}）×${g.length}` }),
+          thingEl(base, g[0], { price: `×${g.length}` }),
           h('button.chip', { type: 'button', disabled: H.zeni < info.zeni, onclick: () => act(() => { const c = fuseCards(base, H, g.slice(0, R.fuse.count).map((x) => x.uid)); toast(`${info.to}の${nameOf(base, c)}ができた`); }) }, [`${info.to}へ ${info.zeni}`]),
         ])))
         : h('p.q', { text: '合わせられる札は、まだ無い' }),
@@ -403,6 +433,9 @@ export function prepScreen(ctx) {
           h('button.btn.small', { type: 'button', disabled: L.depth >= H.unlocked.depth, onclick: () => { L.depth = Math.min(H.unlocked.depth, L.depth + 1); ctx.save(); render(); } }, ['＋']),
         ]),
         (() => { const t = h('span.q.dtext', { text: depthText(base, L.depth) }); return t; })()]),
+      warpChoices(base, H).length > 1 ? h('div.prow', {}, [h('span', { text: '入口（ワープ）' }),
+        h('div.chips', {}, warpChoices(base, H).map((f) => h(`button.chip${(L.warp || 1) === f ? '.on' : ''}`, { type: 'button', onclick: () => { L.warp = f === 1 ? null : f; ctx.save(); render(); } }, [`B${f}`])))]) : null,
+      L.warp ? h('p.q', { text: `B${L.warp}から潜る。それより上の階の拾い物と宿銭は無い（行ったことのある層の入口だけ）` }) : null,
       h('div.pgrid', {}, [
         h('button.btn', { type: 'button', onclick: () => ctx.go.stash() }, [`デッキ ${info.deck.length}枚`]),
         h('button.btn', { type: 'button', onclick: () => multi('連れていく常連客', 'seats', notDeck.filter((x) => x.type === 'regular'), info.carry.seats) }, [`常連客 ${info.seats.length}/${info.carry.seats}`]),
