@@ -310,6 +310,7 @@ button { font: inherit; color: inherit; }
 .upg .btn { flex: 0 0 96px; }
 .mlist { display: flex; flex-direction: column; }
 .things.half { flex: 1 1 0; min-height: 0; overflow: auto; align-content: flex-start; }
+.sheet .things.half { flex: 0 1 auto; min-height: 60px; }
 .thing .mark { font-size: 10px; color: var(--bad); }
 .filters { display: flex; gap: 4px; flex-wrap: wrap; }
 .filters select { flex: 1 1 30%; min-height: 36px; font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; background: #fbf7ee; }
