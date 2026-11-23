@@ -50,8 +50,9 @@ button { font: inherit; color: inherit; }
 .ttl { font-family: var(--mincho); }
 
 /* 長押しの説明 */
-#tip { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 16px)); max-height: 45vh; overflow: auto; padding: 12px 40px 12px 14px; border-radius: 12px; background: #2a2520f5; color: #f3ead6; font-size: 16px; line-height: 1.6; box-shadow: 0 6px 20px #0006; display: none; }
-#tip .tipx { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 16px; background: #fff2; color: #fff; font-size: 16px; }
+/* 説明の窓：画面の上の方に出す。下の決定ボタンを塞がず、窓を素通しで押せる（押すと閉じる） */
+#tip { position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); top: calc(52px + env(safe-area-inset-top)); pointer-events: none; width: min(420px, calc(100vw - 16px)); max-height: 45vh; overflow: auto; padding: 12px 40px 12px 14px; border-radius: 12px; background: #2a2520f5; color: #f3ead6; font-size: 16px; line-height: 1.6; box-shadow: 0 6px 20px #0006; display: none; }
+#tip .tipx { pointer-events: auto; position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; border-radius: 16px; background: #fff2; color: #fff; font-size: 16px; }
 #tip b { font-family: var(--mincho); font-size: 17px; }
 #tip .q { color: #b9ad94; }
 #tip .fl { color: #d7c9a7; font-style: italic; }

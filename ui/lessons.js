@@ -256,7 +256,7 @@ export const LESSONS = [
     { text: '出した札の名前は短くつながって「呪文」になって響くわ。\nコンボは帳場（改装すると）の「コンボ帳」で、札をひとそろい買えることもある。' },
   ] },
   { id: 'seal', need: ['battle'], when: (s) => s.where === 'battle' && !!s.q('section.foes .int.warn') && !s.B?.result, steps: [
-    { at: 'section.foes .int.warn', text: '赤い札の予告は「封じ」。ターンを終えたとき、あなたの手札で一番多いカテゴリを封じるの。\n封じられたカテゴリの札は、次の1ターンだけ採点されずに受けになる。' },
+    { at: 'section.foes .int.warn', text: '赤い帯の予告は「封じ」。ターンを終えたとき、あなたの手札で一番多いカテゴリを封じるの。\n封じられたカテゴリの札は、次の1ターンだけ採点されずに受けになる。' },
     { text: '予告に出ているのが、今の手札で封じられそうなカテゴリ。\nそのカテゴリを先に出し切るか、流して別のカテゴリを多くしておけば、かわせるわ。' },
   ] },
   { id: 'warp', need: ['prep'], when: (s) => s.where === 'prep' && !!s.q('.prow .chips'), steps: [
