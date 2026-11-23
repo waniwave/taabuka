@@ -1,4 +1,4 @@
-// 図鑑：札・常連客・置物・敵・実績・記録・印・キーワード（タブ）。名前を長押しすると説明。見たことのない物は影だけ
+// 図鑑：札・常連客・置物・敵・実績・記録・印・キーワード（タブ）。名前を押すと説明。見たことのない物は影だけ
 import { h, tip, esc } from '../dom.js';
 import { cardTip, enemyTip, kwLines, catGlyph, catColor, GRADE_COLOR, tierLabel } from '../labels.js';
 import { makeEnemy, makeBattleCard } from '../../engine/battle.js';
@@ -117,7 +117,7 @@ export function zukanScreen(ctx) {
   const el = h('div.scr.zukan', {}, [
     h('header.ztop', {}, [h('h2', { text: '図鑑' }), h('button.btn', { type: 'button', onclick: () => ctx.back() }, ['戻る'])]),
     tabs, count, body,
-    h('p.q.zhint', { text: '名前を長押し（PCはマウスを乗せる）で説明。見たことのない物は影' }),
+    h('p.q.zhint', { text: '名前を押すと説明。見たことのない物は影' }),
   ]);
   return { el };
 }

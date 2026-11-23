@@ -8,7 +8,7 @@ export function defOf(content, x) {
     : x.type === 'item' ? content.items[x.id] : content.souvenirs[x.id];
 }
 
-/** 説明（長押し） */
+/** 説明（押すと出る） */
 export function thingTip(base, x) {
   const def = defOf(base.content, x);
   const isCard = x.type === 'card';

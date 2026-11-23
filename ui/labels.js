@@ -98,7 +98,7 @@ export function kwLines(def, body = def?.text ?? '') {
   return lines;
 }
 
-/** 札の説明（長押し） */
+/** 札の説明（押すと出る） */
 export function cardTip(env, c, B = null) {
   if (c.faceDown) return '<b>？</b><br><span class="q">裏向き。出せるが中身が見えない</span>';
   const def = env.content.cards[c.id] || {};

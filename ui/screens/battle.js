@@ -634,7 +634,7 @@ export function battleScreen(o) {
         o.settings.speed = v; o.saveSettings(o.settings); document.documentElement.style.setProperty('--speed', v); s.close(); render();
       } }, [`速さ ×${v}`]))),
       h('div.row', {}, [
-        o.onDone ? null : holdButton('戦闘をやめる（長押し）', () => { s.close(); o.onExit(); }),
+        o.onDone ? null : holdButton('戦闘をやめる', () => { s.close(); o.onExit(); }),
         h('button.btn', { type: 'button', onclick: () => s.close() }, ['閉じる']),
       ]),
     ]);
