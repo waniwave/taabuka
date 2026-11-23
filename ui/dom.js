@@ -59,7 +59,7 @@ document.addEventListener('pointerdown', (e) => {
 export function tip(el, html) {
   el.dataset.info = '1';
   el._info = html;
-  el.addEventListener('click', () => showInfo(html(), el));
+  el.addEventListener('click', () => { if (el.isConnected) showInfo(html(), el); });
   return el;
 }
 
