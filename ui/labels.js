@@ -133,6 +133,7 @@ export function cardTip(env, c, B = null) {
   lines.push(...kwLines(def, body ? (fake ? scramble(body, c.uid) : body) : '効果なし'));
   const note = rarNote(env, c, def);
   if (note) lines.push(`<span class="q">${esc(note)}</span>`);
+  lines.push(...comboLines(env.content, c.id));
   for (const a of affixLines(env.content, c.ins)) lines.push(`<span class="ins${a.mythic ? ' m' : ''}">◆${esc(a.name)}：${esc(a.text)}</span>`);
   for (const a of attrText(env.balance, c)) lines.push(esc(a));
   if (def.flavor) lines.push(`<span class="fl">${esc(def.flavor)}</span>`);
@@ -192,3 +193,19 @@ export function enemyTip(env, e, B = null) {
 
 export const fmtNum = (x) => num(x);
 export const fmtMul = (x) => formatMul(x);
+
+/** コンボの効果の短い文 */
+export function comboEffText(content, id) {
+  const c = (content.comboList || []).find((x) => x.id === id);
+  const e = c?.effect || {};
+  return [e.S && `強さ＋${e.S}`, e.M && `倍率＋${e.M}`, e.xM && `倍率×${e.xM}`, e.xV && `論破値×${e.xV}`, e.zeni && `宿銭＋${e.zeni}`].filter(Boolean).join('・');
+}
+/** 札が入るコンボの説明行（相手の札の名前つき） */
+export function comboLines(content, cardId) {
+  const ids = content.combosOf?.[cardId] || [];
+  return ids.map((id) => {
+    const c = content.comboList.find((x) => x.id === id);
+    const others = c.need.filter((set) => !set.includes(cardId)).map((set) => [...new Set(set.map((i) => content.cards[i]?.name))].join('か'));
+    return `<span class="cmb">◎コンボ「${esc(c.name)}」：＋${others.map(esc).join('＋')}　${esc(comboEffText(content, id))}</span>`;
+  });
+}

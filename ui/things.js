@@ -1,6 +1,6 @@
 // 持ち物（札・常連客・置物・お品書き・お土産）の小さな札と説明。宿の画面で使う
 import { h, tip, esc, sheet, toast } from './dom.js';
-import { GRADE_COLOR, catGlyph, catColor, kwLines, ORIGIN_MARK, ORIGIN_JA, RAR_VAR, RAR_SHORT, rarOfCard, fxText, rarNote, affixLines, attrText } from './labels.js';
+import { GRADE_COLOR, catGlyph, catColor, kwLines, ORIGIN_MARK, ORIGIN_JA, RAR_VAR, RAR_SHORT, rarOfCard, fxText, rarNote, affixLines, attrText, comboLines } from './labels.js';
 import { nameOf, sellValue } from '../engine/dive.js';
 
 export function defOf(content, x) {
@@ -20,6 +20,7 @@ export function thingTip(base, x) {
     lines.push(...kwLines(def, def?.text ? fxText(def.text, base.balance, r) : '効果なし').filter(Boolean));
     const note = rarNote({ balance: base.balance }, x, def);
     if (note) lines.push(`<span class="q">${esc(note)}</span>`);
+    lines.push(...comboLines(base.content, x.id));
     for (const a of affixLines(base.content, x.ins)) lines.push(`<span class="ins${a.mythic ? ' m' : ''}">◆${esc(a.name)}：${esc(a.text)}</span>`);
   } else lines.push(...(def?.kwList?.length ? kwLines(def) : [esc(def?.text ?? (def?.use ? `使い道：${def.use}` : ''))]).filter(Boolean));
   const attrs = [...attrText(base.balance, x), x.grow && `育ち ${x.grow}`].filter(Boolean);

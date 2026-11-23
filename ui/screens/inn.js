@@ -3,14 +3,14 @@
 
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
 import { thingEl, pickThing } from '../things.js';
-import { slotLabel, rarOfCard, ATTR_KIND, attrExplain } from '../labels.js';
+import { slotLabel, rarOfCard, ATTR_KIND, attrExplain, comboEffText } from '../labels.js';
 import { num as format } from '../num.js';
 import { SE } from '../audio/audio.js';
 import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
   facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
-  shikomiMenu, applyShikomi, basicGoods, buyBasic, deckGoods, buyDeck, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
+  shikomiMenu, applyShikomi, basicGoods, buyBasic, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
 const FAC_TEXT = {
@@ -142,6 +142,21 @@ export function facilityScreen(ctx, id) {
     ];
   }
 
+  // コンボ帳（帳場Lv2〜）：知っているコンボの札をひとそろい買う
+  function comboPart() {
+    const list = comboGoods(base, H);
+    const CB = base.balance.economy.inn.combos;
+    if ((H.facilities.chouba ?? 1) < CB.fromLevel) return [h('p.q', { text: `帳場Lv${CB.fromLevel}でコンボ帳が開く（知っているコンボの札をひとそろい買える）。` })];
+    return [
+      h('h3', { text: `コンボ帳 ${list.length}` }),
+      h('p.q', { text: '決まった札を同じ出しに入れるとコンボ（カテゴリは関係ない）。札を見たことのあるコンボだけ載る。' }),
+      list.length ? h('div.mlist', {}, list.map((g) => h('div.attrrow', {}, [
+        h('div', {}, [h('b', { text: g.name }), h('div.ax', { text: `${g.ids.map((id) => (id ? base.content.cards[id].name : '？')).join('＋')}　${comboEffText(base.content, g.id)}` }), g.ok ? null : h('div.q', { text: g.reason })]),
+        h('button.btn', { type: 'button', disabled: !g.ok || H.zeni < g.price, onclick: () => act(() => { buyCombo(base, H, g.id); toast(`${g.name}の札を買った（蔵に入れた）`); }) }, [g.ok ? `買う ${g.price}` : '―']),
+      ]))) : h('p.q', { text: 'まだ載っていない（札を拾うと載る）' }),
+    ];
+  }
+
   function bodyOf() {
     const f = facility(base, H, id);
     switch (id) {
@@ -174,6 +189,7 @@ export function facilityScreen(ctx, id) {
               if (await confirmSheet(app, `〈${ui.cat}〉のデッキを買う（宿銭${dk.price}）`, '買うとそのままデッキになる。今のデッキの札は蔵に戻る。', '買ってデッキにする')) act(() => { buyDeck(base, H, ui.cat, true); toast('デッキを入れ替えた'); });
             } }, [`買う ${dk.price}`]),
           ]) : h('p.q', { text: `構築済みデッキは帳場Lv${D.fromLevel}から` }),
+          ...comboPart(),
           ...pawnPart(),
           canTakeStarter(base, H) ? h('button.btn', { type: 'button', onclick: () => act(() => { takeStarter(base, H); toast('素泊まりセットを受け取った'); }) }, ['素泊まりセットを受け取る（20枚）']) : h('p.q', { text: `蔵の札が${base.balance.economy.inn.starterBelow}枚未満になると、素泊まりセット（初期デッキ）を渡す。` }),
         ];

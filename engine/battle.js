@@ -11,6 +11,7 @@ import { Hooks } from './hooks.js';
 import { cardView, evaluateHand, handBase } from './hand.js';
 import { rarOf, rarDef } from './rarity.js';
 import { computeScore, cardStrength, emitFor, slotDef } from './score.js';
+import { matchCombos, spellOf } from './combo.js';
 import { makeE, runDo, testCond } from './vocab/effect.js';
 
 /**
@@ -668,6 +669,7 @@ export function playCards(B, env, cards, ti, opt = {}) {
     t: 'play', cards: cards.map((c) => c.name), hand: res.hand, level, scored: scored.map((c) => c.name),
     kickers: kickers.map((c) => c.name), steps: score.steps, V: score.V, S: score.S, M: score.M, target: ti, sealed: handSealed, ...(opt.src ? { src: opt.src } : {}),
     fx: fctx.fx, flags: { ...B.flags },
+    combos: score.combos || [], spell: spellOf(env.content, cards, matchCombos(env.content, cards)),
   });
 
   // 狙った敵に与える（貫通）

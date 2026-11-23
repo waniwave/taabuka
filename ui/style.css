@@ -550,3 +550,14 @@ button { font: inherit; color: inherit; }
 .deckgood { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border: 1.5px solid var(--acc2); border-radius: 10px; padding: 8px 10px; background: #fbf7ee; }
 .deckgood .q { font-size: 13px; color: var(--quiet); }
 .chips.cats .chip { min-height: 38px; }
+/* 呪文とコンボ */
+.ov.spell { left: 50%; top: 40%; z-index: 30; font-family: var(--mincho); font-weight: 900; white-space: nowrap; color: #1b1612; letter-spacing: -.04em; text-shadow: 0 0 3px #fff, 0 0 8px #fff, 3px 3px 0 rgba(0,0,0,.18); }
+.ov.spell.big { color: var(--acc); text-shadow: 0 0 3px #fff, 0 0 10px #fff, 4px 4px 0 #1b1612; }
+.ov.combo { left: -5%; right: -5%; top: 50%; z-index: 31; min-height: 110px; padding: 10px 0; background: linear-gradient(90deg, #1b1612, var(--cc) 50%, #1b1612); border-top: 4px solid #f6e8c6; border-bottom: 4px solid #f6e8c6; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translateY(-50%); }
+.ov.combo b { display: block; font-family: var(--mincho); font-weight: 900; font-size: 52px; color: #fff; text-shadow: 3px 3px 0 #1b1612, 0 0 14px var(--cc); letter-spacing: .06em; white-space: nowrap; }
+.ov.combo span { display: block; font-size: 18px; color: #f6e8c6; font-weight: 700; margin-top: 2px; }
+.ov.combo.streak { background: repeating-linear-gradient(100deg, #1b1612 0 14px, var(--cc) 14px 40px); }
+.calc .cmbtag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; background: var(--acc); color: #fff; font-size: 12px; font-weight: 700; }
+.card .cmbmk { position: absolute; left: 3px; top: 38px; font-size: 16px; font-weight: 900; color: var(--acc); text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.cmb { color: var(--acc); font-weight: 700; }
+#tip .cmb { color: #ffb08a; }

@@ -322,6 +322,34 @@ export function buyDeck(base, H, cat, asDeck = true) {
   return got;
 }
 
+/** 帳場のコンボ帳：札を1枚でも見たことがあるコンボ。[{id, name, ids, price, ok, reason}] */
+export function comboGoods(base, H) {
+  const CB = inn(base).combos;
+  const C = base.content;
+  if ((H.facilities.chouba ?? 1) < CB.fromLevel) return [];
+  const f = facility(base, H, 'chouba');
+  const pool = new Set(poolOf(base, H, null).cards);
+  const known = new Set([...H.codex.seen, ...H.codex.owned]);
+  const out = [];
+  for (const cb of C.comboList || []) {
+    if (!cb.need.some((set) => set.some((id) => known.has(id)))) continue;
+    const ids = cb.need.map((set) => set.find((id) => pool.has(id) && f.shopGrades.includes(C.cards[id].grade) && !SPECIAL_ORIGIN.includes(C.cards[id].origin)) ?? null);
+    const ok = ids.every(Boolean);
+    const price = ok ? Math.round(ids.reduce((a, id) => a + (econ(base).price.card[C.cards[id].grade] ?? 0), 0) * CB.priceMul) : 0;
+    out.push({ id: cb.id, name: cb.name, ids, price, ok, reason: ok ? null : '帳場では売っていない札がある（潜って拾う）' });
+  }
+  return out;
+}
+export function buyCombo(base, H, comboId) {
+  const g = comboGoods(base, H).find((x) => x.id === comboId);
+  check(g && g.ok, g?.reason ?? 'そのコンボは売っていない');
+  check(H.zeni >= g.price, '宿銭が足りない');
+  const r = stashRoom(base, H); check(r.used + g.ids.length <= r.cap, '蔵に入りきらない');
+  H.zeni -= g.price;
+  for (const id of g.ids) { H.stash.push({ uid: uid(H, 'c'), type: 'card', id, origin: 'orig' }); seen(H, id, true); }
+  return H;
+}
+
 /** 素泊まりセット（初期デッキ）：入門札＋ター宿の並（ター宿セットの札が無ければ仮の札） */
 export function starterIds(base, guestId) {
   const C = base.content;

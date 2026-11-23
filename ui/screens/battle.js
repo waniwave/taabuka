@@ -10,6 +10,7 @@ import {
   RAR_VAR, RAR_SHORT, rarOfCard,
 } from '../labels.js';
 import { tierOf } from '../../engine/hand.js';
+import { comboEffText } from '../labels.js';
 import { play, discard, endTurn, predict, guestAction, guestActions, guestStatus, choicesFor, useItem, layerNoAt } from '../../engine/battle.js';
 import { askItem } from '../items.js';
 import { Big } from '../../engine/big.js';
@@ -19,6 +20,8 @@ import { unitOf } from '../../engine/format.js';
 /** 主張の表示（底の主は「？？？」） */
 const claimText = (e, v) => (e?.hideClaim ? '？？？' : format(v));
 import { playShow, playStage, playKetagoe, stageOf, rollNumber } from '../fx/shows.js';
+import { playSpell, playCombo } from '../fx/combo.js';
+import { matchCombos } from '../../engine/combo.js';
 import { SE, buzz } from '../audio/audio.js';
 import { shards, embers } from '../fx/particles.js';
 
@@ -218,7 +221,15 @@ export function battleScreen(o) {
     if (c.enh) el.append(h('span.enh', { text: c.enh }));
     if (c.seal) el.append(h('span.seal', { style: { background: SEAL_COLOR[c.seal] } }));
     if (c.cat.some((x) => B.sealed.cats.includes(x))) { el.classList.add('sealedc'); el.append(h('span.sealmk', { text: '封' })); }
+    if (comboReady(c)) el.append(h('span.cmbmk', { text: '◎' }));
     return el;
+  }
+
+  /** 手札の中にコンボの相手がそろっている札 */
+  function comboReady(c) {
+    const ids = content.combosOf?.[c.id];
+    if (!ids) return false;
+    return ids.some((id) => { const cb = content.comboList.find((x) => x.id === id); return cb && matchCombos(content, B.hand.filter((x) => !x.faceDown)).some((m) => m.combo.id === id && m.uids.includes(c.uid)); });
   }
 
   function renderOps() {
@@ -324,6 +335,8 @@ export function battleScreen(o) {
     for (const x of ov) kids.push(h('span.ov', { style: { background: catColor(x.src.id) } }, [`${catGlyph(x.src.id)}${x.src.n}`]));
     const iso = p.kickers?.length ?? 0;
     if (iso) kids.push(h('span.q', { text: ` 受け${iso}` }));
+    const cmb = [...new Set((p.steps || []).filter((x) => x.src?.kind === 'combo').map((x) => x.src.name))];
+    for (const n of cmb) kids.push(h('span.cmbtag', { text: `◎${n}` }));
     return kids;
   }
 
@@ -453,13 +466,21 @@ export function battleScreen(o) {
       switch (e.t) {
         case 'play': {
           tgtClaim = B.enemies[e.target] ? prev.claims.get(B.enemies[e.target].uid) : tgtClaim;
+          // 呪文（出した札の短い名前をつないだ掛け声）
+          if (e.spell) { let ms = 0; T.push({ get ms() { return ms; }, run: () => { ms = playSpell(X(), e.spell, !!e.combos?.length); } }); }
           // 演出の語彙（仕様書 第9章 show の全て。ui/fx/shows.js）
           for (const f of e.fx || []) {
             let ms = 0;
             T.push({ get ms() { return ms; }, run: () => { ms = playShow(f.show, f.arg, X()); } });
           }
           let pitch = 0;
+          const comboShown = new Set();
           for (const s of e.steps) {
+            if (s.src?.kind === 'combo' && !comboShown.has(s.src.id)) {
+              comboShown.add(s.src.id);
+              let ms = 0;
+              T.push({ get ms() { return ms; }, run: () => { ms = playCombo(X(), s.src, comboEffText(content, s.src.id)); } });
+            }
             switch (s.type) {
               case 'hand': T.push({ ms: 240, run: () => {
                 refs.calcHd.replaceChildren(h('b', { text: '採点' }));
