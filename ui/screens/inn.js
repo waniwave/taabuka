@@ -1,8 +1,8 @@
 // 宿の画面：宿（施設の縦一覧）・各施設・蔵と編成・潜行準備・結果・設定（仕様書 第6章・第10章）
 // 状態 H は engine/meta.js が持つ。画面は H を描き、meta.js の関数を呼んで ctx.save() するだけ。
 
-import { h, tip, toast, pick, sheet, holdButton, esc } from '../dom.js';
-import { thingEl } from '../things.js';
+import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
+import { thingEl, pickThing } from '../things.js';
 import { slotLabel, rarOfCard } from '../labels.js';
 import { num as format } from '../num.js';
 import { SE } from '../audio/audio.js';
@@ -18,6 +18,7 @@ const FAC_TEXT = {
   kura: (f) => `${f.capacity}枠${f.copyUpTo ? `・複製（${f.copyUpTo}まで）` : ''}`,
   monooki: (f) => `懐${f.pouch}・お守り袋${f.charm}`,
   kyakuma: (f) => `持ち込み席${f.seats}`,
+  keiko: (f) => `一度に出せる札 ${f.maxPlay}枚`,
   kamidana: (f) => `戻り${Math.round(f.returnRate * 100)}%・掛け金${Math.round(f.premium * 100)}%`,
   shikomi: (f) => `仕込み${f.enh.length}種${f.ed?.length ? `・版${f.ed.length}` : ''}${f.seal?.length ? '・判' : ''}`,
 };
@@ -248,58 +249,104 @@ export function facilityScreen(ctx, id) {
 }
 
 // ───────────────────────── 蔵・編成 ─────────────────────────
+// 札・常連客・品・お土産をタブで分ける。並べ替えと絞り込み。売るときはまとめて選んで売る
+const STASH_TABS = [
+  { id: 'card', label: '札', has: (x) => x.type === 'card' },
+  { id: 'regular', label: '常連客', has: (x) => x.type === 'regular' },
+  { id: 'item', label: '品', has: (x) => x.type === 'item' || x.type === 'relic' },
+  { id: 'souvenir', label: 'お土産', has: (x) => x.type === 'souvenir' },
+];
+const SORTS = [['new', '新しい順'], ['old', '古い順'], ['name', '名前'], ['rar', 'レアリティ'], ['cat', 'カテゴリ'], ['price', '売値']];
+const stashUi = { tab: 'card', sort: 'new', cat: '', rar: '', origin: '' };
 export function stashScreen(ctx) {
   const { base, app } = ctx;
   const H = ctx.H();
   const C = base.content;
   const root = h('div.scr.inn.stash');
-  const flt = { cat: '', tier: '', grade: '', origin: '', set: '', type: '' };
+  const U = stashUi;
   let selling = false;
+  const chosen = new Set();
   const sel = (key, label, opts) => {
-    const s = h('select', { onchange: () => { flt[key] = s.value; render(); } }, [h('option', { value: '' }, [label]), ...opts.map(([v, t]) => h('option', { value: v }, [t]))]);
-    s.value = flt[key];
+    const s = h('select', { onchange: () => { U[key] = s.value; render(); } }, [h('option', { value: '' }, [label]), ...opts.map(([v, t]) => h('option', { value: v }, [t]))]);
+    s.value = U[key];
     return s;
   };
+  const rarIx = (x) => (x.type === 'card' ? base.balance.rarity.order.indexOf(rarOfCard(base.balance, x, C.cards[x.id])) : -1);
+  const catOf = (x) => (x.type === 'card' ? (x.mod?.cat ?? C.cards[x.id]?.cat ?? []) : []);
   const match = (x) => {
-    const d = x.type === 'card' ? C.cards[x.id] : null;
-    if (flt.type && x.type !== flt.type) return false;
-    if (flt.cat && !(x.mod?.cat ?? d?.cat ?? []).includes(flt.cat)) return false;
-    if (flt.rar && (x.type !== 'card' || rarOfCard(base.balance, x, d) !== flt.rar)) return false;
-    if (flt.origin && (x.origin ?? 'orig') !== flt.origin) return false;
-    if (flt.set && (d?.set ?? '') !== flt.set) return false;
+    if (U.tab !== 'card') return true;
+    if (U.cat && !catOf(x).includes(U.cat)) return false;
+    if (U.rar && rarOfCard(base.balance, x, C.cards[x.id]) !== U.rar) return false;
+    if (U.origin && (x.origin ?? 'orig') !== U.origin) return false;
     return true;
   };
+  const sorted = (list) => {
+    const ix = new Map(H.stash.map((x, i) => [x.uid, i]));
+    const cats = base.balance.tiers.categories;
+    const f = {
+      new: (a, b) => ix.get(b.uid) - ix.get(a.uid),
+      old: (a, b) => ix.get(a.uid) - ix.get(b.uid),
+      name: (a, b) => nameOf(base, a).localeCompare(nameOf(base, b), 'ja'),
+      rar: (a, b) => rarIx(b) - rarIx(a) || nameOf(base, a).localeCompare(nameOf(base, b), 'ja'),
+      cat: (a, b) => (cats.indexOf(catOf(a)[0]) - cats.indexOf(catOf(b)[0])) || nameOf(base, a).localeCompare(nameOf(base, b), 'ja'),
+      price: (a, b) => sellValue(base, b) - sellValue(base, a),
+    }[U.sort];
+    return list.slice().sort(f);
+  };
+  const canSell = (x) => x.origin !== 'pawn';
+  function sellMany(uids, label) {
+    const xs = uids.map((u) => H.stash.find((x) => x.uid === u)).filter(Boolean);
+    if (!xs.length) { toast('売る物を選んで'); return; }
+    const sum = xs.reduce((a, x) => a + sellValue(base, x), 0);
+    confirmSheet(app, `${label ?? `${xs.length}点を売る`}（宿銭＋${sum}）`, xs.map((x) => nameOf(base, x)).join('、'), '売る').then((ok) => {
+      if (!ok) return;
+      for (const x of xs) guard(() => sell(base, H, x.uid));
+      chosen.clear(); SE.coin?.(); ctx.save(); render(); toast(`宿銭＋${sum}`);
+    });
+  }
   function tap(x) {
     if (selling) {
-      const s = sheet(app, [h('h2', { text: nameOf(base, x) }), h('p', { text: `売値 ${sellValue(base, x)}` }),
-        h('div.row', {}, [holdButton('売る', () => { s.close(); if (guard(() => sell(base, H, x.uid))) { ctx.save(); render(); } }), h('button.btn', { type: 'button', onclick: () => s.close() }, ['やめる'])])]);
-      return;
+      if (!canSell(x)) { toast('質札は売れない（質屋で返す）'); return; }
+      if (chosen.has(x.uid)) chosen.delete(x.uid); else chosen.add(x.uid);
+      render(); return;
     }
-    if (x.type !== 'card') { toast('札だけがデッキに入る（売るは「売る」に切り替えて）'); return; }
+    if (x.type !== 'card') return; // 説明だけ出る
     if (guard(() => toggleDeck(base, H, x.uid))) { ctx.save(); render(); }
   }
+  const el = (x) => thingEl(base, x, { on: selling ? chosen.has(x.uid) : H.deck.includes(x.uid), price: selling ? `売値 ${sellValue(base, x)}` : null, onclick: () => tap(x) });
   function render() {
     const P = base.balance.hands.play;
-    const deck = H.deck.map((u) => H.stash.find((x) => x.uid === u)).filter(Boolean);
-    const rest = H.stash.filter((x) => !H.deck.includes(x.uid) && match(x));
+    const T = STASH_TABS.find((t) => t.id === U.tab);
     const room = stashRoom(base, H);
-    put(root, 
-      top('蔵・編成', H, () => (H.overflow ? toast('先に売って蔵に収める') : ctx.go.inn())),
-      H.overflow ? h('p.warn', { text: `蔵があふれている：${room.used}/${room.cap}。「売る」で減らす` }) : null,
-      h('h3', { text: `デッキ ${deck.length}枚（${P.deckMin}〜${P.deckMax}）` }),
-      h('div.things.half', {}, deck.map((x) => thingEl(base, x, { on: true, onclick: () => tap(x) }))),
+    const deck = H.deck.map((u) => H.stash.find((x) => x.uid === u)).filter(Boolean);
+    const rest = sorted(H.stash.filter((x) => T.has(x) && !(U.tab === 'card' && H.deck.includes(x.uid)) && match(x)));
+    const sum = [...chosen].reduce((a, u) => a + sellValue(base, H.stash.find((x) => x.uid === u) ?? {}), 0);
+    const souv = H.stash.filter((x) => x.type === 'souvenir');
+    put(root,
+      top('蔵', H, () => (H.overflow ? toast('先に売って蔵に収める') : ctx.go.inn())),
+      H.overflow ? h('p.warn', { text: `蔵があふれている：${room.used}/${room.cap}。「売る」で減らす` }) : h('p.q.center', { text: `蔵 ${room.used}/${room.cap} 枠　札はデッキに入れて潜る。押すと説明` }),
+      h('div.tabs', {}, STASH_TABS.map((t) => h(`button.tab${t.id === U.tab ? '.on' : ''}`, { type: 'button', onclick: () => { U.tab = t.id; chosen.clear(); render(); } }, [t.label, h('small', { text: ` ${H.stash.filter(t.has).length}` })]))),
+      h('div.infobox', { html: selling ? '<b>売る</b>　売りたい物を押して選び、下の「売る」で決める' : U.tab === 'card' ? 'デッキの札を押すと外す。蔵の札を押すとデッキに入れる' : U.tab === 'souvenir' ? 'お土産は施設の改装に使う。余りは売れる' : '常連客・品は「潜る」の準備画面で持っていく' }),
+      U.tab === 'card' ? h('h3', { text: `デッキ ${deck.length}枚（${P.deckMin}〜${P.deckMax}枚）` }) : null,
+      U.tab === 'card' ? h('div.things.deck', {}, sorted(deck).map(el)) : null,
       h('div.filters', {}, [
-        sel('type', '種類', [['card', '札'], ['regular', '常連客'], ['item', 'お品書き'], ['souvenir', 'お土産']]),
-        sel('cat', 'カテゴリ', base.balance.tiers.categories.map((c) => [c, c])),
-        sel('rar', 'レアリティ', base.balance.rarity.order.map((r) => [r, r])),
-        sel('origin', '由来', [['orig', '原本'], ['copy', '写し'], ['expiry', '期限'], ['cursed', '曰く付き'], ['bet', '賭け']]),
-        sel('set', 'セット', Object.values(C.sets).map((s) => [s.id, s.name])),
+        sel('sort', '並び', SORTS.slice(1)),
+        ...(U.tab === 'card' ? [
+          sel('cat', 'カテゴリ：全部', base.balance.tiers.categories.map((c) => [c, c])),
+          sel('rar', 'レアリティ：全部', base.balance.rarity.order.map((r) => [r, r])),
+          sel('origin', '由来：全部', [['orig', '原本'], ['copy', '写し'], ['expiry', '期限'], ['cursed', '曰く付き'], ['bet', '賭け'], ['pawn', '質']]),
+        ] : []),
       ]),
-      h('h3', { text: `蔵 ${room.used}/${room.cap}（表示 ${rest.length}）` }),
-      h('div.things.half', {}, rest.map((x) => thingEl(base, x, { onclick: () => tap(x) }))),
-      h('footer.ops', {}, [
-        h(`button.btn${selling ? '.main' : ''}`, { type: 'button', onclick: () => { selling = !selling; render(); } }, [selling ? '売る：オン' : '売る']),
-        h('button.btn', { type: 'button', onclick: () => (H.overflow ? toast('先に売って蔵に収める') : ctx.go.inn()) }, ['宿へ']),
+      h('h3', { text: `${U.tab === 'card' ? '蔵の札' : T.label} ${rest.length}` }),
+      h('div.things.half.list2', {}, rest.length ? rest.map(el) : [h('p.q', { text: '無い' })]),
+      h('footer.ops', {}, selling ? [
+        h('button.btn', { type: 'button', onclick: () => { selling = false; chosen.clear(); render(); } }, ['やめる']),
+        h('button.btn', { type: 'button', onclick: () => { rest.filter(canSell).forEach((x) => chosen.add(x.uid)); render(); } }, ['全部選ぶ']),
+        h('button.btn.main', { type: 'button', disabled: !chosen.size, onclick: () => sellMany([...chosen]) }, [`売る ${chosen.size}点 ＋${sum}`]),
+      ] : [
+        h('button.btn', { type: 'button', onclick: () => { selling = true; render(); } }, ['売る']),
+        U.tab === 'souvenir' && souv.length ? h('button.btn', { type: 'button', onclick: () => sellMany(souv.map((x) => x.uid), 'お土産を全部売る') }, ['お土産を全部売る']) : null,
+        h('button.btn.main', { type: 'button', onclick: () => (H.overflow ? toast('先に売って蔵に収める') : ctx.go.inn()) }, ['宿へ']),
       ]),
     );
   }

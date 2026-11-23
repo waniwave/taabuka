@@ -521,3 +521,22 @@ button { font: inherit; color: inherit; }
 .scr.title .btn { width: 100%; max-width: 300px; }
 .thing.r-ミシック { border-image: linear-gradient(135deg, #e04a4a, #e0b84a, #4ac06a, #4a8ae0, #b04ad0) 1; border-width: 2px; }
 .thing.r-ユニーク, .thing.r-レジェンダリー { box-shadow: 0 0 5px var(--g); }
+/* 持ち物の一覧：名前の下に効果の短い文 */
+.thing .fx { font-size: 13px; line-height: 1.35; color: var(--ink); opacity: .85; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; }
+.thing .pr { font-size: 13px; font-weight: 700; color: var(--acc2); align-self: flex-end; }
+.things.list { flex-direction: column; flex-wrap: nowrap; }
+.things.list .thing { flex: 0 0 auto; }
+.sheet .infobox { min-height: 48px; max-height: 30vh; }
+/* 蔵のタブ */
+.tabs { display: flex; gap: 4px; }
+.tab { flex: 1 1 0; min-height: var(--tap); border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 10px 10px 4px 4px; background: var(--paper2); font-size: 16px; font-weight: 700; cursor: pointer; }
+.tab.on { background: var(--paper); border-color: var(--acc2); color: var(--acc2); }
+.tab small { font-weight: 400; color: var(--quiet); }
+.stash .things.deck { max-height: 30vh; overflow: auto; }
+.stash .things.half { min-height: 140px; }
+.stash h3 { margin: 2px 0 0; }
+.center { text-align: center; }
+.foe .int.warn { color: #fff; background: var(--bad); border-radius: 4px; padding: 0 4px; font-weight: 700; }
+.card.sealedc { filter: grayscale(.7); }
+.card .sealmk { position: absolute; right: 2px; bottom: 30px; font-family: var(--mincho); font-weight: 900; font-size: 18px; color: #fff; background: var(--bad); border-radius: 50%; width: 24px; height: 24px; line-height: 24px; text-align: center; }
+.warnt { color: var(--bad); font-weight: 700; }

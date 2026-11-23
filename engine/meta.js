@@ -11,7 +11,7 @@ import { createDive, sellValue, nameOf, defaultPool } from './dive.js';
 import { encodeShare, decodeShare, dailySeed, shareableSeed } from './share.js';
 
 export const SAVE_VERSION = 1;
-const FAC_KEYS = ['chouba', 'kura', 'monooki', 'kyakuma', 'kamidana', 'shikomi'];
+const FAC_KEYS = ['chouba', 'kura', 'monooki', 'kyakuma', 'kamidana', 'shikomi', 'keiko'];
 
 /** セーブの版を上げたら、ここに「前の版 → 次の版」を足す */
 const MIGRATIONS = {
@@ -167,7 +167,8 @@ function paySouvenir(H, sid, n) {
 export function carryOf(base, H, depth = 0) {
   const m = facility(base, H, 'monooki');
   const dm = depthMods(base.balance, depth);
-  return { pouch: m.pouch, charm: Math.max(0, m.charm + (dm.charmSlots || 0)), seats: facility(base, H, 'kyakuma').seats };
+  const k = (base.content.facilities || []).some((f) => f.id === 'keiko') ? facility(base, H, 'keiko') : {};
+  return { pouch: m.pouch, charm: Math.max(0, m.charm + (dm.charmSlots || 0)), seats: facility(base, H, 'kyakuma').seats, ...(k.maxPlay ? { maxPlay: k.maxPlay } : {}) };
 }
 
 /** 蔵の大きさと使っている数（デッキに入れている札は数えない） */

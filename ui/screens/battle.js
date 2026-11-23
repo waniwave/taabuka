@@ -78,7 +78,7 @@ export function battleScreen(o) {
     let n = 0;
     for (const e of B.enemies) {
       if (e.dead || e.skip > 0) continue;
-      const t = intentText(env, e);
+      const t = intentText(env, e, B);
       if (t.dmg) n += t.dmg;
     }
     return n;
@@ -125,7 +125,7 @@ export function battleScreen(o) {
   function renderFoes() {
     const el = h('section.foes');
     B.enemies.forEach((e, i) => {
-      const it = intentText(env, e);
+      const it = intentText(env, e, B);
       const bar = h('div.bar', { style: { width: `${pct(e.claim, e.maxClaim)}%` } });
       const cl = h('div.cl', { text: e.dead ? '論破' : claimText(e, e.claim) });
       const foe = h(`button.foe${i === st.target ? '.tgt' : ''}${e.dead ? '.dead' : ''}`, { type: 'button', dataset: { uid: e.uid }, onclick: () => {
@@ -137,11 +137,11 @@ export function battleScreen(o) {
         h('div.art', { html: enemyArt(e) }),
         h('div.nm', { text: e.name }),
         ...((env.content.enemies[e.id]?.kwList || []).length ? [h('div.kw', { text: env.content.enemies[e.id].kwList.map((k) => k.label).join('・') })] : []),
-        h(`div.int${it.calm ? '.calm' : ''}${it.dmg ? '.atk' : ''}`, { text: it.text }),
+        h(`div.int${it.calm ? '.calm' : ''}${it.dmg ? '.atk' : ''}${it.warn ? '.warn' : ''}`, { text: it.text }),
         h('div.barw', {}, [bar]),
         cl,
       ]);
-      tip(foe, () => enemyTip(env, e));
+      tip(foe, () => enemyTip(env, e, B));
       refs.foes.set(e.uid, { el: foe, bar, cl, max: e.maxClaim });
       el.append(foe);
     });
@@ -166,11 +166,12 @@ export function battleScreen(o) {
 
   // 説明欄：押した札・敵・席・番付の説明がここに出る。何も押していないときは宿泊客の仕組み
   function guestInfo() {
-    if (!B.guest) return '<span class="q">札・敵・席・番付を押すと、ここに説明が出ます</span>';
+    const sealed = B.sealed.cats.length ? `<span class="warnt">封じ中：${B.sealed.cats.map((c) => `〈${esc(c)}〉あと${B.sealed.catTurns?.[c] ?? '?'}ターン`).join('・')}（その札は採点されず受けになる）</span><br>` : '';
+    if (!B.guest) return sealed + '<span class="q">札・敵・席・番付を押すと、ここに説明が出ます</span>';
     const g = content.guests[B.guestSwap || B.guest];
     const m = g?.mechanic ? content.vocab.get('mechanic', g.mechanic) : null;
     const relics = B.relics.map((r) => content.relics[r.id]).filter(Boolean);
-    return `<b>${esc(g?.name ?? '')}</b>　${esc(guestStatus(B, env))}<br><span class="q">${esc(m?.text ?? '')}</span>${relics.length ? `<br><span class="q">置物：${relics.map((d) => `${esc(d.name)}（${kwLines(d).join(' ')}）`).join('、')}</span>` : ''}`;
+    return `${sealed}<b>${esc(g?.name ?? '')}</b>　${esc(guestStatus(B, env))}<br><span class="q">${esc(m?.text ?? '')}</span>${relics.length ? `<br><span class="q">置物：${relics.map((d) => `${esc(d.name)}（${kwLines(d).join(' ')}）`).join('、')}</span>` : ''}`;
   }
   function renderInfo() {
     const el = h('section.infobox', { html: guestInfo() });
@@ -216,6 +217,7 @@ export function battleScreen(o) {
     if (ORIGIN_MARK[c.origin]) el.append(h('span.mark', { text: ORIGIN_MARK[c.origin] }));
     if (c.enh) el.append(h('span.enh', { text: c.enh }));
     if (c.seal) el.append(h('span.seal', { style: { background: SEAL_COLOR[c.seal] } }));
+    if (c.cat.some((x) => B.sealed.cats.includes(x))) { el.classList.add('sealedc'); el.append(h('span.sealmk', { text: '封' })); }
     return el;
   }
 
@@ -226,7 +228,7 @@ export function battleScreen(o) {
     const ply = h('button.btn.main', { type: 'button', onclick: doPlay }, ['出す ', h('span.n', { text: B.playsLeft })]);
     const end = h('button.btn', { type: 'button', onclick: doEnd }, ['終了']);
     tip(dis, () => `<b>流す</b><br>選んだ札（${P.minCards}〜${P.maxDiscardCards}枚）を捨てて、同じ枚数を引く。残り ${B.discardsLeft}${B.sealed.discard ? '<br>封じられている' : ''}`);
-    tip(ply, () => `<b>出す</b><br>選んだ札（${P.minCards}〜${P.maxPlayCards}枚）を狙った敵に出す。採点されない札は受けになる。残り ${B.playsLeft}`);
+    tip(ply, () => `<b>出す</b><br>選んだ札（${P.minCards}〜${B.maxPlay ?? P.maxPlayCards}枚）を狙った敵に出す。採点されない札は受けになる。残り ${B.playsLeft}`);
     tip(end, () => '<b>終了</b><br>ターンを終える。敵が予告どおりに動く');
     const itm = h('button.btn', { type: 'button', onclick: openItems }, ['品 ', h('span.n', { text: B.items.length })]);
     tip(itm, () => `<b>お品書き</b><br>${B.items.length ? B.items.map((it) => esc(itemName(it))).join('、') : '持っていない'}`);
@@ -299,7 +301,7 @@ export function battleScreen(o) {
     }
     const P = balance.hands.play;
     const n = st.sel.length;
-    refs.ops.ply.disabled = !!B.result || B.playsLeft <= 0 || n < P.minCards || n > P.maxPlayCards || (B.fixedPlay != null && n !== Math.min(B.fixedPlay, B.hand.length));
+    refs.ops.ply.disabled = !!B.result || B.playsLeft <= 0 || n < P.minCards || n > (B.maxPlay ?? P.maxPlayCards) || (B.fixedPlay != null && n !== Math.min(B.fixedPlay, B.hand.length));
     refs.ops.dis.disabled = !!B.result || B.discardsLeft <= 0 || B.sealed.discard || n < P.minCards || n > P.maxDiscardCards
       || B.hand.some((c) => c.enh && balance.hands.enhancements[c.enh]?.blocksDiscard);
     refs.ops.end.disabled = !!B.result;
@@ -343,8 +345,8 @@ export function battleScreen(o) {
     if (queue.busy || B.result) return;
     const k = st.sel.indexOf(i);
     if (k >= 0) st.sel.splice(k, 1);
-    else if (st.sel.length < balance.hands.play.maxPlayCards) st.sel.push(i);
-    else { toast(`選べるのは${balance.hands.play.maxPlayCards}枚まで`); return; }
+    else if (st.sel.length < Math.max(B.maxPlay ?? 0, balance.hands.play.maxDiscardCards)) st.sel.push(i);
+    else { toast(`選べるのは${Math.max(B.maxPlay ?? 0, balance.hands.play.maxDiscardCards)}枚まで`); return; }
     st.sel.sort((a, b) => a - b);
     updateCalc();
   }

@@ -54,3 +54,10 @@
     - { cost: { zeni: 400, souvenirs: { sv_banzukekire: 3 } }, effect: { enh: [金箔, 鋼, 硝子, 多才, 石, 祝, 守, 重し] } }
     - { cost: { zeni: 1500, souvenirs: { sv_waretagarasu: 2 } }, effect: { ed: [箔押し, ホロ] } }
     - { cost: { zeni: 5000, souvenirs: { sv_tsunokakera: 2 } }, effect: { ed: [箔押し, ホロ, 多色], seal: [朱判, 金判, 青判, 紫判] } }
+
+- id: keiko
+  name: 稽古場
+  text: 一度に出せる札の枚数を増やす
+  levels:
+    - { effect: { maxPlay: 5 } }
+    - { cost: { zeni: 2500, souvenirs: { sv_tsunokakera: 1, sv_taajirushi: 1 } }, effect: { maxPlay: 6 } }

@@ -28,7 +28,8 @@ function infoPanel() { return infoEl ||= document.getElementById('tip'); }
 
 /** 説明を出す。screen 内に .infobox があればそこに、無ければ説明の窓に */
 export function showInfo(html, from = null) {
-  const box = from?.closest?.('.scr')?.querySelector('.infobox') ?? document.querySelector('#app > .scr .infobox');
+  const scope = from?.closest?.('.sheet, .scr');
+  const box = scope ? scope.querySelector('.infobox') : document.querySelector('#app > .scr .infobox');
   if (box) {
     box.innerHTML = html;
     box.classList.add('on');
