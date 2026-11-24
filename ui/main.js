@@ -21,7 +21,7 @@ import { setFlashOptions } from './fx/flash.js';
 import { initParticles, setParticleScale } from './fx/particles.js';
 import { setShowOptions } from './fx/shows.js';
 import { setNumMode } from './num.js';
-import { unlockAudio, setAudioOptions, playBgm, stopBgm, startHeart, stopHeart } from './audio/audio.js';
+import { unlockAudio, setAudioOptions, playBgm, stopBgm, startHeart, stopHeart, setBgmMood } from './audio/audio.js';
 import { layerAt, layerNo } from '../engine/dive.js';
 import { loadContent, fetchIO } from '../engine/content.js';
 import { createCoach } from './coach.js';
@@ -77,6 +77,7 @@ function show(screen) {
   app.prepend(screen.el);
   for (const id of ['side-l', 'side-r']) if (!screen.sides) document.getElementById(id).replaceChildren();
   screen.render?.();
+  if (screen.where !== 'battle' && screen.where !== 'ghost') setBgmMood(null);
   if (screen.where) ambience(screen.where, screen.dive ?? null);
 }
 
