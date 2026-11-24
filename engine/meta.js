@@ -8,7 +8,7 @@ import { Rng } from './rng.js';
 import { rarOf, rarIndex, rollAffixes } from './rarity.js';
 import { Big, ZERO } from './big.js';
 import { depthMods } from './battle.js';
-import { createDive, sellValue, nameOf, defaultPool, warpFloors } from './dive.js';
+import { createDive, sellValue, nameOf, defaultPool, warpFloors, addCurse } from './dive.js';
 import { encodeShare, decodeShare, dailySeed, shareableSeed } from './share.js';
 
 export const SAVE_VERSION = 1;
@@ -351,6 +351,10 @@ export function buyDecor(base, H, slotId) {
   const st = decorState(base, H).slots.find((s) => s.id === slotId);
   check(st && st.next, 'これ以上は無い');
   check(H.zeni >= st.next.cost, '宿銭が足りない');
+  const need = st.next.stones || 0;
+  const stones = H.stash.filter((x) => x.type === 'souvenir' && x.id === 'sv_sokonoishi');
+  check(stones.length >= need, `底の石が${need}つ要る（底＝B17〜から生きて帰るともらえる）`);
+  H.stash = H.stash.filter((x) => !stones.slice(0, need).includes(x));
   H.zeni -= st.next.cost;
   (H.decor ||= {})[slotId] = st.lv + 1;
   return H;
@@ -375,7 +379,7 @@ export function addRumor(base, H) {
   if (!cand.length) return null;
   const pref = cand.filter((c) => c.need.some((set) => set.some((id) => have.has(id))));
   const list = pref.length ? pref : cand;
-  const rng = new Rng(`${H.seed}:rumor:${H.records.dives}`);
+  const rng = Rng.child(String(H.seed), 'rumor', H.records.dives);
   const c = list[rng.int(0, list.length - 1)];
   const set = c.need.find((s) => s.some((id) => have.has(id))) ?? c.need[0];
   const card = set.find((id) => have.has(id)) ?? set[0];
@@ -691,6 +695,34 @@ export function beginDaily(base, H, o) {
   return D;
 }
 
+// ───────── 週替わりの挑戦：同じ週はみんな同じシード・宿泊客・借り物デッキ・呪い2つ。深さを競う（何度でも、最高記録） ─────────
+export function weeklyInfo(base, H, week) {
+  const C = base.content;
+  const seed = `weekly:${week}`;
+  const guest = Rng.child(seed, 'weekly', 0).pick(Object.keys(C.guests).sort());
+  const best = H.weekly?.key === week ? H.weekly.best : 0;
+  return { week, seed, guest, guestName: C.guests[guest]?.name, best, curses: inn(base).weekly?.curses ?? 2 };
+}
+export function beginWeekly(base, H, o) {
+  check(!H.overflow, '蔵があふれている。先に売る');
+  const info = weeklyInfo(base, H, o.week);
+  const C = base.content;
+  const pool = defaultPool(C, info.guest);
+  const deck = borrowedDeck(base, pool, Rng.child(info.seed, 'weekly', 1), info.seed);
+  const g = C.guests[info.guest];
+  const D = createDive(base, {
+    seed: info.seed, guest: info.guest, depth: 0, deck, relics: g?.relic ? [{ uid: `g_${g.relic}`, id: g.relic, guest: true }] : [],
+    pool, carry: carryOf(base, H, 0), sudomari: true,
+  });
+  const bL = Object.values(C.layers || {}).find((l) => l.curses?.length);
+  if (bL) for (let i = 0; i < info.curses; i++) addCurse(base, D, bL, -1 - i, 'weekly');
+  D.weekly = o.week;
+  D.innDive = H.records.dives + 1;
+  H.records.dives += 1;
+  H.diving = true;
+  return D;
+}
+
 /** 共有コードを読む（読めなければ null） */
 export function readShare(base, code) { return decodeShare(base.content, code); }
 
@@ -799,7 +831,7 @@ export function finishDive(base, H, D) {
     for (const b of D.stats.bosses) if (!R.bosses.includes(b)) R.bosses.push(b);
     // 深度：深度Nで B16（底の主）を倒して脱出すれば N＋1（仕様書 第6章）。宿泊客×深度の印も付く
     const core = Object.values(C.layers).find((L) => L.onlyBoss);
-    if (core && D.stats.bosses.includes(core.id) && !D.sudomari && !D.daily && !D.shared) {
+    if (core && D.stats.bosses.includes(core.id) && !D.sudomari && !D.daily && !D.shared && !D.weekly) {
       const next = Math.min(E.depthMax, D.depth + 1);
       if (next > H.unlocked.depth) { H.unlocked.depth = next; rep.depthUp = next; }
       R.depthExtract16 = Math.max(R.depthExtract16 ?? -1, D.depth);
@@ -848,7 +880,7 @@ export function finishDive(base, H, D) {
   if (D.result.outcome === 'escaped') {
     (R.guestExtracts ||= {})[D.guest] = (R.guestExtracts[D.guest] || 0) + 1;
     R.zeniTotal = (R.zeniTotal || 0) + Math.max(0, rep.zeni);
-    if (D.sudomari && !D.daily && !D.shared) R.sudomariExtracts = (R.sudomariExtracts || 0) + 1;
+    if (D.sudomari && !D.daily && !D.shared && !D.weekly) R.sudomariExtracts = (R.sudomariExtracts || 0) + 1;
     if (D.daily) R.daily = (R.daily || 0) + 1;
     // 縛り潜行の初回脱出：限定の札・常連客か宿銭
     if (D.shibari && !(R.shibari ||= []).includes(D.shibari)) {
@@ -886,6 +918,12 @@ export function finishDive(base, H, D) {
   rep.share = shareableSeed(D.seed) ? encodeShare(C, mine) : null;
   if (D.shared) rep.versus = { their: D.shared, mine };
   if (D.daily) rep.daily = D.daily;
+  if (D.weekly) {
+    if (H.weekly?.key !== D.weekly) H.weekly = { key: D.weekly, best: 0 };
+    rep.weeklyBest = D.stats.deepest > H.weekly.best;
+    H.weekly.best = Math.max(H.weekly.best, D.stats.deepest);
+    rep.weekly = { key: D.weekly, deepest: D.stats.deepest, best: H.weekly.best };
+  }
   if (D.shibari) rep.shibari = D.shibari;
   H.loadout.shibari = null;
   rep.gotValue = D.result.outcome === 'escaped' ? rep.zeni + [...D.pouch, ...D.charm].reduce((s, x) => s + sellValue(base, x), 0) : 0;
@@ -893,6 +931,13 @@ export function finishDive(base, H, D) {
   if (rep.record) R.bestHaul = rep.gotValue;
   H.diving = false;
   H.lastResult = rep;
+  // 底（さらに深く）から生きて帰ると底の石
+  const bL = (C.layers || {}).beyond ?? Object.values(C.layers || {}).find((l) => l.curses);
+  if (D.result.outcome === 'escaped' && bL && D.stats.deepest >= bL.floors[0]) {
+    const n = 1 + Math.floor((D.stats.deepest - bL.floors[0]) / (bL.curseEvery || 3));
+    for (let i = 0; i < n; i++) H.stash.push({ uid: uid(H, 's'), type: 'souvenir', id: 'sv_sokonoishi' });
+    rep.stones = n;
+  }
   rep.rumor = addRumor(base, H);
   for (let i = 0; i < decorState(base, H).perks.rumor; i++) addRumor(base, H);
   return rep;

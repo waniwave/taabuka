@@ -11,7 +11,7 @@ import { diveScreen } from './screens/dive.js';
 import { zukanScreen } from './screens/zukan.js';
 import { fxLabScreen } from './screens/fxlab.js';
 import { diveBattle, finishBattle, keepBattle, saveDive, loadDive } from '../engine/dive.js';
-import { newInn, saveInn, loadInn, beginDive, beginDaily, beginShared, finishDive, starterIds, ownedSet, decorState } from '../engine/meta.js';
+import { newInn, saveInn, loadInn, beginDive, beginDaily, beginShared, finishDive, starterIds, ownedSet, decorState, beginWeekly } from '../engine/meta.js';
 import { knownComboIds } from '../engine/combo.js';
 import { comboView } from './labels.js';
 import { innScreen, facilityScreen, stashScreen, prepScreen, resultScreen, settingsScreen, boardScreen, decorScreen } from './screens/inn.js';
@@ -178,6 +178,7 @@ function startDive(sudomari, special) {
   try {
     if (special?.daily) D = beginDaily(base, H, { date: special.daily });
     else if (special?.code) D = beginShared(base, H, { code: special.code });
+    else if (special?.weekly) D = beginWeekly(base, H, { week: special.weekly });
     else D = beginDive(base, H, { seed: Date.now().toString(36), sudomari, practice: !sudomari && coach.on() && H.records.dives === 0 });
   }
   catch (e) { if (e.userError) { toast(e.message); return; } throw e; }
@@ -256,7 +257,7 @@ const innCtx = {
     inn: () => goInn(), stash: () => show(stashScreen(innCtx)), facility: (id) => show(facilityScreen(innCtx, id)),
     prep: () => show(prepScreen(innCtx)), settings: () => show(settingsScreen(innCtx)),
     zukan: () => show(zukanScreen({ ...ctx, back: goInn })), dive: (s) => startDive(s), sudomari: () => startDive(true),
-    board: () => show(boardScreen(innCtx)), decor: () => show(decorScreen(innCtx)), daily: (date) => startDive(false, { daily: date }), shared: (code) => startDive(false, { code }),
+    board: () => show(boardScreen(innCtx)), decor: () => show(decorScreen(innCtx)), daily: (date) => startDive(false, { daily: date }), shared: (code) => startDive(false, { code }), weekly: (week) => startDive(false, { weekly: week }),
   },
 };
 function goInn() { if (!H) return home(); if (H.diving && D) return showDive(); const s2 = innScreen(innCtx); s2.where = 'inn'; show(s2); }

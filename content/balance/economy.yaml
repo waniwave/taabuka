@@ -70,7 +70,8 @@ inn:
   shikomiCost: { 仕込み: 20, 箔押し: 60, ホロ: 90, 多色: 300, 判: 120, souvenir: sv_banzukekire }   # 仕込み場（＋お土産1）
   copy: { sellMul: 3, souvenir: sv_waretagarasu }   # 複製：売値×3＋割れた硝子
   basics: { price: 28, perCat: 3, grades: [並] }      # 帳場の基礎札：各カテゴリの並の札。売り切れない
-  rumors: { max: 8 }   # 噂（まだ分かっていないコンボの札を1枚教える）。帰るたび1つ、最大8
+  rumors: { max: 8 }
+  weekly: { curses: 2 }   # 週替わりの挑戦：最初から掛かる底の呪いの数   # 噂（まだ分かっていないコンボの札を1枚教える）。帰るたび1つ、最大8
   combos: { fromLevel: 2, priceMul: 1.5 }   # 帳場のコンボ帳（Lv2〜）：知っているコンボの札をひとそろい。帳場で売る段の札だけ
   decks: { fromLevel: 2, size: 15, priceMul: 1.1, grades: [並, 上] }   # 構築済みデッキ（帳場Lv2〜）：1カテゴリ中心。並・上だけ
   kuyoMul: 2              # 供養：売値×2の供養点で買い戻す

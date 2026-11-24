@@ -570,3 +570,5 @@ button { font: inherit; color: inherit; }
 .innart .rank { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; align-items: baseline; padding: 3px 10px; background: linear-gradient(transparent, #1b1612cc 40%); color: #f6e8c6; font-size: 13px; }
 .innart .rank b { font-family: var(--mincho); font-size: 18px; color: #ffd27a; }
 .innart .rank .go { margin-left: auto; font-weight: 700; }
+.curses { flex-shrink: 0; margin: 0 10px; padding: 3px 8px; border-radius: 6px; background: #3a1a2a; color: #f6d8e0; font-size: 13px; line-height: 1.4; }
+.curses b { color: #ff9ab0; }

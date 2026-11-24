@@ -11,7 +11,7 @@ import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
   facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
-  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
+  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
 const FAC_TEXT = {
@@ -501,6 +501,8 @@ export function resultScreen(ctx, rep) {
       ...list('解放', rep.unlocked.filter((u) => u.type !== 'achievement').map((u) => `${u.type === 'guest' ? '宿泊客' : 'セット'}「${u.name}」`)),
       ...list('実績', rep.unlocked.filter((u) => u.type === 'achievement').map((u) => `「${u.name}」${u.zeni ? `（宿銭＋${u.zeni}）` : ''}`)),
       rep.depthUp ? h('p.ok', { text: `深度${rep.depthUp}が開いた` }) : null,
+      rep.weekly ? h('p.ok', { text: `週替わり ${rep.weekly.key}：B${rep.weekly.deepest}${rep.weeklyBest ? '（今週の最高を更新）' : `（今週の最高 B${rep.weekly.best}）`}` }) : null,
+      rep.stones ? h('p.ok', { text: `底の石を${rep.stones}つ持ち帰った（内装の最高の段に使う）` }) : null,
       rep.rumor ? h('p.ok', { text: `噂を聞いた：「${base.content.cards[rep.rumor.card]?.name ?? '？'}」には相方がいるらしい（掲示板の「噂」）` }) : null,
       rep.shibariReward ? h('p.ok', { text: `縛り「${rep.shibariReward.name}」初の脱出：${rep.shibariReward.what}` }) : null,
       rep.versus ? h('p', { text: `相手：B${rep.versus.their.deepest}・最大 1e${rep.versus.their.maxVlog.toFixed(1)}　自分：B${rep.versus.mine.deepest}・最大 1e${rep.versus.mine.maxVlog.toFixed(1)}　${rep.versus.mine.deepest > rep.versus.their.deepest || (rep.versus.mine.deepest === rep.versus.their.deepest && rep.versus.mine.maxVlog > rep.versus.their.maxVlog) ? '勝ち' : rep.versus.mine.deepest === rep.versus.their.deepest && rep.versus.mine.maxVlog === rep.versus.their.maxVlog ? '引き分け' : '負け'}` }) : null,
@@ -613,6 +615,17 @@ export function settingsScreen(ctx) {
 /** 日本時間の今日（YYYY-MM-DD）。日付は画面側で決める（engine は時計を見ない） */
 export function todayJST() { return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
 
+/** 日本時間の週（YYYY-Www、月曜はじまりのISO週） */
+export function weekJST() {
+  const d = new Date(Date.now() + 9 * 3600 * 1000);
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear();
+  const w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7);
+  return `${y}-W${String(w).padStart(2, '0')}`;
+}
+
 export function boardScreen(ctx) {
   const { base, app } = ctx;
   const H = ctx.H();
@@ -644,6 +657,16 @@ export function boardScreen(ctx) {
         ]) : null,
       ];
     }
+    if (tab === '週替わり') {
+      const w = weeklyInfo(base, H, weekJST());
+      return [
+        h('p', { text: `${w.week} の週替わり挑戦` }),
+        h('p.q', { text: `宿泊客：${w.guestName}・借り物デッキ・始めから底の呪い${w.curses}つ。今週はみんな同じ襖・同じ札。どこまで深く行けるかを競う。何度でも挑めて、失うものはない。` }),
+        h('p.ok', { text: w.best ? `今週の最高：B${w.best}` : 'まだ挑んでいない' }),
+        holdButton('今週の挑戦へ', () => ctx.go.weekly(w.week), 'main'),
+        h('p.q', { text: '結果画面の共有コードを渡すと、友だちも同じ潜行に挑める（共有コードのタブ）。' }),
+      ];
+    }
     if (tab === '噂') {
       const rs = H.rumors || [];
       return [
@@ -667,7 +690,7 @@ export function boardScreen(ctx) {
   function render() {
     put(root,
       top('掲示板', H, () => ctx.go.inn()),
-      h('div.chips.btabs', {}, ['日替わり', '共有コード', '縛り潜行', '噂'].map((k) => h(`button.chip${k === tab ? '.on' : ''}`, { type: 'button', onclick: () => { tab = k; render(); } }, [k]))),
+      h('div.chips.btabs', {}, ['日替わり', '週替わり', '共有コード', '縛り潜行', '噂'].map((k) => h(`button.chip${k === tab ? '.on' : ''}`, { type: 'button', onclick: () => { tab = k; render(); } }, [k]))),
       h('main.ibody', {}, body()),
     );
   }
@@ -693,7 +716,7 @@ export function decorScreen(ctx) {
           s.next ? h('div.ax', { text: `次「${s.next.name}」格＋${s.next.pts}${perkText(s.next.perk) ? `・${perkText(s.next.perk)}` : ''}` }) : h('div.q', { text: '最高の段' }),
           perkText(s.cur.perk) ? h('div.q', { text: `いま：${perkText(s.cur.perk)}` }) : null,
         ]),
-        s.next ? h('button.btn', { type: 'button', disabled: H.zeni < s.next.cost, onclick: () => { if (guard(() => buyDecor(base, H, s.id))) { ctx.save(); ctx.refreshBgm?.(); SE.fanfare?.(); render(); toast(`${s.next.name}にした`); } } }, [`${s.next.cost}`]) : null,
+        s.next ? h('button.btn', { type: 'button', disabled: H.zeni < s.next.cost || H.stash.filter((x) => x.id === 'sv_sokonoishi').length < (s.next.stones || 0), onclick: () => { if (guard(() => buyDecor(base, H, s.id))) { ctx.save(); ctx.refreshBgm?.(); SE.fanfare?.(); render(); toast(`${s.next.name}にした`); } } }, [`${s.next.cost}${s.next.stones ? `＋底の石${s.next.stones}` : ''}`]) : null,
       ]))),
     );
   }
