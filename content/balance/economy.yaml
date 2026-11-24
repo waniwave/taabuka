@@ -86,5 +86,8 @@ inn:
   depthMax: 20            # 解放できる深度の上限（深度NでB16から脱出で N＋1）
   pawn: { goods: 3, max: 2, grades: [特上, 極] }   # 質屋：品揃え3枚・2枚まで・質札の格
 
+# おふざけ札の出る確率（札を1枚引くたび）。base：どの階でも／abyss：底（B17〜）／perCurse：底の呪い1つごとに＋／weekly：週替わり挑戦で＋／max：上限
+joke: { base: 0.0025, abyss: 0.05, perCurse: 0.01, weekly: 0.02, max: 0.15 }
+
 # ゴースト宿（掲示板）：相手のデッキが turns ターンで出せた論破値の合計×claimMul が主張。攻めは自分の体力を turns ターンで削り切る強さ
 ghost: { turns: 5, claimMul: 1.0, firstWinZeni: 300, enemy: en_ghost }

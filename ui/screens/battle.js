@@ -216,6 +216,7 @@ export function battleScreen(o) {
     const r = rarOfCard(balance, c, content.cards[c.id]);
     const el = h(`button.card${c.ed ? '.ed' : ''}.r-${r}`, { type: 'button', dataset: { uid: c.uid }, style: { '--g': RAR_VAR[r] } });
     el.innerHTML = cardArt(c);
+    if (content.sets[content.cards[c.id]?.set]?.joke) el.classList.add('joke');
     el.append(
       h('span.tier', { text: tierLabel(tierOf(c, balance, B.banzuke)) }),
       h('span.rr', { text: RAR_SHORT[r] }),

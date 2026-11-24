@@ -275,9 +275,31 @@ function cardOk(base, D, def, floor) {
   return true;
 }
 
+/** おふざけ枠の確率：どの階でも極まれ。底（呪いの層）ほど、呪いが多いほど、週替わりで上がる（economy.joke） */
+export function jokeChance(base, D, floor = D.floor) {
+  const J = base.balance.economy.joke;
+  if (!J) return 0;
+  const L = layerAt(base.content, floor);
+  let p = J.base;
+  if (L?.curses?.length) p = J.abyss + J.perCurse * (D.curses?.length || 0);
+  if (D.weekly) p += J.weekly;
+  return Math.min(J.max, p);
+}
+
 /** レアリティを決めて札を1枚引く（個体のIDはまだ付けない）。刻印もここで付く */
 function rollCard(base, D, rng, floor, o = {}) {
   const { content, balance } = base;
+  // おふざけ枠（ふだんの乱数とは別の流れで引くので、ほかの出方は変わらない）
+  const jokes = content.jokeIds || [];
+  if (jokes.length && !o.noJoke) {
+    D.jokeN = (D.jokeN || 0) + 1;
+    const jr = Rng.child(D.seed, 'joke', D.jokeN);
+    if (jr.chance(jokeChance(base, D, floor))) {
+      const id = jr.pick(jokes);
+      const def = content.cards[id];
+      return { id, origin: 'orig', rar: floorRarity(balance, def) };
+    }
+  }
   const L = layerAt(content, floor);
   const no = L ? layerNo(content, L) : 99;
   const minR = o.minGrade ? balance.rarity.gradeFloor[o.minGrade] : o.minRar;

@@ -608,3 +608,6 @@ button { font: inherit; color: inherit; }
 .battle[data-mood="演歌"] { background-image: linear-gradient(#7a3a6a1a, #7a3a6a1a); }
 .battle[data-mood="静寂"] { filter: saturate(.6); }
 .moodt { font-weight: 700; }
+/* おふざけ札：虹色のふち */
+.thing.joke, .card.joke { position: relative; border-image: linear-gradient(90deg, #ff6aa8, #ffd23f, #6ad4ff, #8aff6a, #ff6aa8) 1; border-width: 3px; border-style: solid; box-shadow: 0 0 8px #ff6aa888; }
+.thing .jokemk { position: absolute; right: 4px; top: 2px; font-size: 11px; font-weight: 900; color: #fff; background: #ff6aa8; border-radius: 4px; padding: 0 4px; }

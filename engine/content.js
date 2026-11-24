@@ -15,7 +15,7 @@ import {
   createBattle, openBattle, startBattle, play, discard, endTurn, guestAction, useItem, makeBattleCard, attachCard, findOwner,
 } from './battle.js';
 
-export const BALANCE_FILES = ['tiers', 'hands', 'curve', 'economy', 'depth', 'rarity'];
+export const BALANCE_FILES = ['tiers', 'hands', 'curve', 'economy', 'depth', 'rarity', 'moods'];
 
 const REQUIRED = {
   tiers: ['categories', 'ring', 'tiers', 'banzukeStart', 'banzukeSteps'],
@@ -238,6 +238,8 @@ export async function loadContent(io) {
   validateContent(content, add);
   compileContent(content, add);
   compileCombos(content, add);
+  // おふざけ札（joke: true のセット）。普通の札の山には入らず「おふざけ枠」で出る
+  content.jokeIds = Object.values(content.cards).filter((d) => content.sets[d.set]?.joke).map((d) => d.id).sort();
   return { content, issues };
 }
 
