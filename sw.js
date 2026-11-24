@@ -1,6 +1,6 @@
 // サービスワーカー：オフライン起動。BUILD ごとに先読みし直す（一覧は tools/release.mjs が書く）。
 // 新しい版が入っても勝手に切り替えない。宿の画面の「更新」で切り替える（SKIP_WAITING を受けたら入れ替わる）。
-const BUILD = '1.1.0';
+const BUILD = '1.2.0';
 const FILES = [
   './content/achievements.yaml',
   './content/affixes.yaml',
@@ -11,6 +11,7 @@ const FILES = [
   './content/balance/rarity.yaml',
   './content/balance/tiers.yaml',
   './content/combos.yaml',
+  './content/decor.yaml',
   './content/enemies/core.yaml',
   './content/enemies/custom/anka.js',
   './content/enemies/custom/byousoku.js',
@@ -29,6 +30,7 @@ const FILES = [
   './content/enemies/custom/tier8.js',
   './content/enemies/custom/tsuchi_nashi.js',
   './content/enemies/custom/yakkan8.js',
+  './content/enemies/ghost.yaml',
   './content/enemies/layer1.yaml',
   './content/enemies/layer2.yaml',
   './content/enemies/layer3.yaml',
@@ -212,6 +214,7 @@ const FILES = [
   './engine/content.js',
   './engine/dive.js',
   './engine/format.js',
+  './engine/ghost.js',
   './engine/hand.js',
   './engine/hooks.js',
   './engine/meta.js',
@@ -243,6 +246,7 @@ const FILES = [
   './ui/fx/particles.js',
   './ui/fx/queue.js',
   './ui/fx/shows.js',
+  './ui/innart.js',
   './ui/items.js',
   './ui/labels.js',
   './ui/lessons.js',
