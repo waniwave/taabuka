@@ -96,7 +96,7 @@ function bestPlay(B, env) {
  */
 export function ghostPower(base, ghost) {
   const G = base.balance.economy.ghost;
-  const B = createBattle(base, { seed: `ghost:${ghost.key}`, floor: 1, deck: ghost.deck, enemies: ['en_ghost'], guest: ghost.guest });
+  const B = createBattle(base, { seed: `ghost:${ghost.key}`, floor: 1, deck: ghost.deck, enemies: [base.balance.economy.ghost.enemy], guest: ghost.guest });
   B.enemies[0].claim = B.enemies[0].maxClaim = Big.pow10(300);
   B.enemies[0].atk = 0;
   const env = openBattle(base, B);
@@ -127,7 +127,7 @@ export function ghostPower(base, ghost) {
  */
 export function ghostBattle(base, ghost, deck, guest, power) {
   const G = base.balance.economy.ghost;
-  const B = createBattle(base, { seed: `ghostfight:${ghost.key}`, floor: 1, deck, enemies: ['en_ghost'], guest });
+  const B = createBattle(base, { seed: `ghostfight:${ghost.key}`, floor: 1, deck, enemies: [base.balance.economy.ghost.enemy], guest });
   if (B.hp == null) { B.hp = 70; B.maxHp = 70; }
   const e = B.enemies[0];
   e.name = `${ghost.name}の宿`;
