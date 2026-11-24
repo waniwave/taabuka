@@ -149,7 +149,7 @@ export function facilityScreen(ctx, id) {
     if ((H.facilities.chouba ?? 1) < CB.fromLevel) return [h('p.q', { text: `帳場Lv${CB.fromLevel}でコンボ帳が開く（知っているコンボの札をひとそろい買える）。` })];
     return [
       h('h3', { text: `コンボ帳 ${list.length}` }),
-      h('p.q', { text: '決まった札を同じ出しに入れるとコンボ（カテゴリは関係ない）。札を見たことのあるコンボだけ載る。' }),
+      h('p.q', { text: '決まった札を同じ出しに入れるとコンボ（カテゴリは関係ない）。札を全部持ったことのあるコンボだけ載る（足りない分や予備を買える）。' }),
       list.length ? h('div.mlist', {}, list.map((g) => h('div.attrrow', {}, [
         h('div', {}, [h('b', { text: g.name }), h('div.ax', { text: `${g.ids.map((id) => (id ? base.content.cards[id].name : '？')).join('＋')}　${comboEffText(base.content, g.id)}` }), g.ok ? null : h('div.q', { text: g.reason })]),
         h('button.btn', { type: 'button', disabled: !g.ok || H.zeni < g.price, onclick: () => act(() => { buyCombo(base, H, g.id); toast(`${g.name}の札を買った（蔵に入れた）`); }) }, [g.ok ? `買う ${g.price}` : '―']),
@@ -474,6 +474,7 @@ export function prepScreen(ctx) {
 // ───────────────────────── 結果 ─────────────────────────
 export function resultScreen(ctx, rep) {
   const H = ctx.H();
+  const { base } = ctx;
   const ok = rep.outcome === 'escaped';
   const q = ctx.queue;
   const list = (title, items) => (items.length ? [h('h3', { text: title }), h('p.lst', { text: items.join('、') })] : []);
@@ -498,6 +499,7 @@ export function resultScreen(ctx, rep) {
       ...list('解放', rep.unlocked.filter((u) => u.type !== 'achievement').map((u) => `${u.type === 'guest' ? '宿泊客' : 'セット'}「${u.name}」`)),
       ...list('実績', rep.unlocked.filter((u) => u.type === 'achievement').map((u) => `「${u.name}」${u.zeni ? `（宿銭＋${u.zeni}）` : ''}`)),
       rep.depthUp ? h('p.ok', { text: `深度${rep.depthUp}が開いた` }) : null,
+      rep.rumor ? h('p.ok', { text: `噂を聞いた：「${base.content.cards[rep.rumor.card]?.name ?? '？'}」には相方がいるらしい（掲示板の「噂」）` }) : null,
       rep.shibariReward ? h('p.ok', { text: `縛り「${rep.shibariReward.name}」初の脱出：${rep.shibariReward.what}` }) : null,
       rep.versus ? h('p', { text: `相手：B${rep.versus.their.deepest}・最大 1e${rep.versus.their.maxVlog.toFixed(1)}　自分：B${rep.versus.mine.deepest}・最大 1e${rep.versus.mine.maxVlog.toFixed(1)}　${rep.versus.mine.deepest > rep.versus.their.deepest || (rep.versus.mine.deepest === rep.versus.their.deepest && rep.versus.mine.maxVlog > rep.versus.their.maxVlog) ? '勝ち' : rep.versus.mine.deepest === rep.versus.their.deepest && rep.versus.mine.maxVlog === rep.versus.their.maxVlog ? '引き分け' : '負け'}` }) : null,
       rep.share ? h('div.share', {}, [h('span.q', { text: '共有コード' }), h('code', { text: rep.share }),
@@ -640,6 +642,13 @@ export function boardScreen(ctx) {
         ]) : null,
       ];
     }
+    if (tab === '噂') {
+      const rs = H.rumors || [];
+      return [
+        h('p.q', { text: 'コンボは、その札を全部持ったことがあると図鑑と札の説明に載る。噂は、まだ分かっていないコンボの札を1枚だけ教えてくれる（潜行から帰るたび1つ）。' }),
+        rs.length ? h('div.mlist', {}, rs.map((r) => h('div.attrrow', {}, [h('div', {}, [h('b', { text: `「${C.cards[r.card]?.name ?? '？'}」` }), h('div.ax', { text: `には相方がいるらしい（札${r.n}枚のコンボ）` })])]))) : h('p.q', { text: 'まだ噂は無い' }),
+      ];
+    }
     const list = shibariList(base, H);
     return [
       h('p.q', { text: `縛りを付けて、自分の持ち物で潜る（未帰還なら失う）。初めて脱出すると限定の札や常連客。${list.filter((x) => x.done).length}／${list.length}` }),
@@ -656,7 +665,7 @@ export function boardScreen(ctx) {
   function render() {
     put(root,
       top('掲示板', H, () => ctx.go.inn()),
-      h('div.chips.btabs', {}, ['日替わり', '共有コード', '縛り潜行'].map((k) => h(`button.chip${k === tab ? '.on' : ''}`, { type: 'button', onclick: () => { tab = k; render(); } }, [k]))),
+      h('div.chips.btabs', {}, ['日替わり', '共有コード', '縛り潜行', '噂'].map((k) => h(`button.chip${k === tab ? '.on' : ''}`, { type: 'button', onclick: () => { tab = k; render(); } }, [k]))),
       h('main.ibody', {}, body()),
     );
   }

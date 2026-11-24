@@ -3,6 +3,7 @@
 // 宿のセーブ H は JSON にできる。画面は H を読んで、ここの関数で動かすだけ。乱数は H.seed と回数から子乱数で作る。
 // 持ち物の個体：{ uid, type: card|regular|relic|item|souvenir, id, enh?, ed?, seal?, origin, grow?, insured?, mod? }
 
+import { knownComboIds } from './combo.js';
 import { Rng } from './rng.js';
 import { rarOf, rarIndex, rollAffixes } from './rarity.js';
 import { Big, ZERO } from './big.js';
@@ -322,17 +323,46 @@ export function buyDeck(base, H, cat, asDeck = true) {
   return got;
 }
 
-/** 帳場のコンボ帳：札を1枚でも見たことがあるコンボ。[{id, name, ids, price, ok, reason}] */
+// ───────── コンボの発見と噂 ─────────
+/** 持ったことのある札（コンボが分かるかどうかに使う） */
+export function ownedSet(H) { return new Set([...H.codex.owned, ...H.stash.filter((x) => x.type === 'card').map((x) => x.id)]); }
+/** 分かっているコンボ（札を全部持ったことがある） */
+export function knownCombos(base, H) { return knownComboIds(base.content, ownedSet(H)); }
+/**
+ * 噂を1つ増やす（潜行から帰るたび）。まだ分かっていないコンボの札を1枚だけ教える。
+ * 持っている札を含むコンボを優先（相方を探す楽しみ）。決まった順で選ぶ（乱数は宿のシードと回数）
+ */
+export function addRumor(base, H) {
+  const C = base.content;
+  const known = knownCombos(base, H);
+  H.rumors = (H.rumors || []).filter((r) => !known.has(r.combo));
+  const max = inn(base).rumors?.max ?? 8;
+  const have = ownedSet(H);
+  const cand = (C.comboList || []).filter((c) => !known.has(c.id) && !H.rumors.some((r) => r.combo === c.id));
+  if (!cand.length) return null;
+  const pref = cand.filter((c) => c.need.some((set) => set.some((id) => have.has(id))));
+  const list = pref.length ? pref : cand;
+  const rng = new Rng(`${H.seed}:rumor:${H.records.dives}`);
+  const c = list[rng.int(0, list.length - 1)];
+  const set = c.need.find((s) => s.some((id) => have.has(id))) ?? c.need[0];
+  const card = set.find((id) => have.has(id)) ?? set[0];
+  const r = { combo: c.id, card, n: c.need.length };
+  H.rumors.push(r);
+  while (H.rumors.length > max) H.rumors.shift();
+  return r;
+}
+
+/** 帳場のコンボ帳：分かっているコンボ（札を全部持ったことがある）。[{id, name, ids, price, ok, reason}] */
 export function comboGoods(base, H) {
   const CB = inn(base).combos;
   const C = base.content;
   if ((H.facilities.chouba ?? 1) < CB.fromLevel) return [];
   const f = facility(base, H, 'chouba');
   const pool = new Set(poolOf(base, H, null).cards);
-  const known = new Set([...H.codex.seen, ...H.codex.owned]);
+  const known = knownCombos(base, H);
   const out = [];
   for (const cb of C.comboList || []) {
-    if (!cb.need.some((set) => set.some((id) => known.has(id)))) continue;
+    if (!known.has(cb.id)) continue;
     const ids = cb.need.map((set) => set.find((id) => pool.has(id) && f.shopGrades.includes(C.cards[id].grade) && !SPECIAL_ORIGIN.includes(C.cards[id].origin)) ?? null);
     const ok = ids.every(Boolean);
     const price = ok ? Math.round(ids.reduce((a, id) => a + (econ(base).price.card[C.cards[id].grade] ?? 0), 0) * CB.priceMul) : 0;
@@ -826,5 +856,6 @@ export function finishDive(base, H, D) {
   if (rep.record) R.bestHaul = rep.gotValue;
   H.diving = false;
   H.lastResult = rep;
+  rep.rumor = addRumor(base, H);
   return rep;
 }

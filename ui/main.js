@@ -11,7 +11,9 @@ import { diveScreen } from './screens/dive.js';
 import { zukanScreen } from './screens/zukan.js';
 import { fxLabScreen } from './screens/fxlab.js';
 import { diveBattle, finishBattle, keepBattle, saveDive, loadDive } from '../engine/dive.js';
-import { newInn, saveInn, loadInn, beginDive, beginDaily, beginShared, finishDive, starterIds } from '../engine/meta.js';
+import { newInn, saveInn, loadInn, beginDive, beginDaily, beginShared, finishDive, starterIds, ownedSet } from '../engine/meta.js';
+import { knownComboIds } from '../engine/combo.js';
+import { comboView } from './labels.js';
 import { innScreen, facilityScreen, stashScreen, prepScreen, resultScreen, settingsScreen, boardScreen } from './screens/inn.js';
 import { readAll, write, exportText, importText } from './save.js';
 import { setFlashOptions } from './fx/flash.js';
@@ -144,6 +146,14 @@ export function startBattleScreen(o) {
 // ───────── セーブ ─────────
 let H = null;   // 宿
 let D = null;   // 潜行中
+// コンボは札を全部持ったことがあると分かる（宿の札＋いまの潜行のデッキ）
+comboView.known = (id) => {
+  if (!H || !base) return true;
+  const own = ownedSet(H);
+  for (const c of D?.deck || []) own.add(c.id);
+  return knownComboIds(base.content, own).has(id);
+};
+comboView.rumor = (id, cardId) => !!H?.rumors?.some((r) => r.combo === id && r.card === cardId);
 async function loadSaves() {
   const s = await readAll();
   try { H = s.inn ? loadInn(s.inn) : null; } catch (e) { toast(`宿のセーブが読めない：${e.message}`); H = null; }
