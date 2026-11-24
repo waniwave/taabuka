@@ -1,6 +1,7 @@
 // 宿の画面：宿（施設の縦一覧）・各施設・蔵と編成・潜行準備・結果・設定（仕様書 第6章・第10章）
 // 状態 H は engine/meta.js が持つ。画面は H を描き、meta.js の関数を呼んで ctx.save() するだけ。
 
+import { encodeGhost, decodeGhost } from '../../engine/ghost.js';
 import { innArt } from '../innart.js';
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
 import { thingEl, pickThing } from '../things.js';
@@ -667,6 +668,37 @@ export function boardScreen(ctx) {
         h('p.q', { text: '結果画面の共有コードを渡すと、友だちも同じ潜行に挑める（共有コードのタブ）。' }),
       ];
     }
+    if (tab === 'ゴースト宿') {
+      const deck = H.deck.map((u) => H.stash.find((x) => x.uid === u)).filter(Boolean);
+      const nameIn = h('input.code', { type: 'text', value: H.ghostName ?? '', placeholder: '宿の名前（12文字まで）', maxlength: '12' });
+      nameIn.addEventListener('input', () => { H.ghostName = nameIn.value; });
+      const out = h('textarea.code', { readonly: true, rows: 3, placeholder: '「コードを作る」を押すとここに出る' });
+      const gin = h('input.code', { type: 'text', value: code, placeholder: 'TG1-…', spellcheck: 'false' });
+      gin.addEventListener('input', () => { code = gin.value; });
+      const g = code ? decodeGhost(base, code) : null;
+      const rec = g ? H.ghosts?.[g.key] : null;
+      return [
+        h('p.q', { text: '自分のデッキを「ゴースト」のコードにして友だちに渡すと、相手のゲームで論客になって立ちはだかる。友だちのコードを読めば、その宿のデッキと勝負できる。' }),
+        h('p.q', { text: `勝負：相手のデッキが${base.balance.economy.ghost.turns}ターンで出せた論破値の合計が相手の「主張」。こちらは自分のデッキで${base.balance.economy.ghost.turns}ターンのうちに論破できるか（相手の攻めは${base.balance.economy.ghost.turns}ターンでこちらの体力を削り切る強さ）。初めて勝つと宿銭＋${base.balance.economy.ghost.firstWinZeni}。` }),
+        h('h3', { text: '自分のゴーストを書き出す' }),
+        h('p.q', { text: `いまのデッキ ${deck.length}枚・宿泊客「${C.guests[H.loadout.guest]?.name ?? '？'}」で書き出す。` }),
+        nameIn,
+        h('div.row', {}, [
+          h('button.btn', { type: 'button', onclick: () => { if (deck.length < 5) { toast('デッキが少なすぎる'); return; } out.value = encodeGhost(base, { name: nameIn.value || '名無しの宿', guest: H.loadout.guest, deck, rank: decorState(base, H).rank, deepest: H.records.deepest }); ctx.save(); } }, ['コードを作る']),
+          h('button.btn', { type: 'button', onclick: async () => { if (!out.value) return; try { await navigator.clipboard.writeText(out.value); toast('写した'); } catch { out.select(); toast('選んだので写してください'); } } }, ['写す']),
+        ]),
+        out,
+        h('h3', { text: '友だちのゴーストと勝負する' }),
+        gin,
+        h('button.btn', { type: 'button', onclick: () => { if (!decodeGhost(base, code)) toast('読めないコード'); render(); } }, ['読む']),
+        g ? h('div.shareinfo', {}, [
+          h('p', {}, [h('b', { text: `${g.name}` }), ` ${g.rank ? `（${g.rank}）` : ''}・宿泊客「${C.guests[g.guest]?.name ?? '？'}」・デッキ${g.deck.length}枚・最深 B${g.deepest}`]),
+          h('p.q', { text: [...new Set(g.deck.map((x) => C.cards[x.id]?.name))].slice(0, 12).join('、') + (g.deck.length > 12 ? '…' : '') }),
+          rec ? h('p.ok', { text: `これまで ${rec.tries}戦${rec.wins}勝` }) : null,
+          h('button.btn.main', { type: 'button', onclick: () => ctx.go.ghost(code) }, ['この宿と勝負する']),
+        ]) : null,
+      ];
+    }
     if (tab === '噂') {
       const rs = H.rumors || [];
       return [
@@ -690,7 +722,7 @@ export function boardScreen(ctx) {
   function render() {
     put(root,
       top('掲示板', H, () => ctx.go.inn()),
-      h('div.chips.btabs', {}, ['日替わり', '週替わり', '共有コード', '縛り潜行', '噂'].map((k) => h(`button.chip${k === tab ? '.on' : ''}`, { type: 'button', onclick: () => { tab = k; render(); } }, [k]))),
+      h('div.chips.btabs', {}, ['日替わり', '週替わり', 'ゴースト宿', '共有コード', '縛り潜行', '噂'].map((k) => h(`button.chip${k === tab ? '.on' : ''}`, { type: 'button', onclick: () => { tab = k; render(); } }, [k]))),
       h('main.ibody', {}, body()),
     );
   }

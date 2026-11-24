@@ -85,3 +85,6 @@ inn:
   betZeniPerGrow: 5       # 賭け札：脱出で育ち×5の宿銭
   depthMax: 20            # 解放できる深度の上限（深度NでB16から脱出で N＋1）
   pawn: { goods: 3, max: 2, grades: [特上, 極] }   # 質屋：品揃え3枚・2枚まで・質札の格
+
+# ゴースト宿（掲示板）：相手のデッキが turns ターンで出せた論破値の合計×claimMul が主張。攻めは自分の体力を turns ターンで削り切る強さ
+ghost: { turns: 5, claimMul: 1.0, firstWinZeni: 300 }

@@ -572,3 +572,6 @@ button { font: inherit; color: inherit; }
 .innart .rank .go { margin-left: auto; font-weight: 700; }
 .curses { flex-shrink: 0; margin: 0 10px; padding: 3px 8px; border-radius: 6px; background: #3a1a2a; color: #f6d8e0; font-size: 13px; line-height: 1.4; }
 .curses b { color: #ff9ab0; }
+.board textarea.code { width: 100%; font: 13px/1.4 ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); word-break: break-all; resize: none; }
+.board .ibody input.code[placeholder^="TG1"], .board .ibody input.code[placeholder^="宿の名前"] { text-transform: none; }
+.board .btabs { flex-wrap: wrap; }

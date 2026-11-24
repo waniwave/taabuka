@@ -85,6 +85,7 @@ enemies:
   - custom/tier8.js
   - custom/tsuchi_nashi.js
   - custom/yakkan8.js
+  - ghost.yaml
   - layer1.yaml
   - layer2.yaml
   - layer3.yaml

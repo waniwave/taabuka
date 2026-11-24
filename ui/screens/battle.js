@@ -170,11 +170,12 @@ export function battleScreen(o) {
   // 説明欄：押した札・敵・席・番付の説明がここに出る。何も押していないときは宿泊客の仕組み
   function guestInfo() {
     const sealed = B.sealed.cats.length ? `<span class="warnt">封じ中：${B.sealed.cats.map((c) => `〈${esc(c)}〉あと${B.sealed.catTurns?.[c] ?? '?'}ターン`).join('・')}（その札は採点されず受けになる）</span><br>` : '';
-    if (!B.guest) return sealed + '<span class="q">札・敵・席・番付を押すと、ここに説明が出ます</span>';
+    const gh = B.ghost ? `<span class="warnt">ゴースト宿「${esc(B.ghost.name)}」との勝負：${B.ghost.turns}ターンのうちに論破（いま${B.turn}ターン目）</span><br>` : '';
+    if (!B.guest) return gh + sealed + '<span class="q">札・敵・席・番付を押すと、ここに説明が出ます</span>';
     const g = content.guests[B.guestSwap || B.guest];
     const m = g?.mechanic ? content.vocab.get('mechanic', g.mechanic) : null;
     const relics = B.relics.map((r) => content.relics[r.id]).filter(Boolean);
-    return `${sealed}<b>${esc(g?.name ?? '')}</b>　${esc(guestStatus(B, env))}<br><span class="q">${esc(m?.text ?? '')}</span>${relics.length ? `<br><span class="q">置物：${relics.map((d) => `${esc(d.name)}（${kwLines(d).join(' ')}）`).join('、')}</span>` : ''}`;
+    return `${gh}${sealed}<b>${esc(g?.name ?? '')}</b>　${esc(guestStatus(B, env))}<br><span class="q">${esc(m?.text ?? '')}</span>${relics.length ? `<br><span class="q">置物：${relics.map((d) => `${esc(d.name)}（${kwLines(d).join(' ')}）`).join('、')}</span>` : ''}`;
   }
   function renderInfo() {
     const el = h('section.infobox', { html: guestInfo() });

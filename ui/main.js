@@ -12,6 +12,7 @@ import { zukanScreen } from './screens/zukan.js';
 import { fxLabScreen } from './screens/fxlab.js';
 import { diveBattle, finishBattle, keepBattle, saveDive, loadDive } from '../engine/dive.js';
 import { newInn, saveInn, loadInn, beginDive, beginDaily, beginShared, finishDive, starterIds, ownedSet, decorState, beginWeekly } from '../engine/meta.js';
+import { encodeGhost, decodeGhost, ghostPower, ghostBattle, finishGhost } from '../engine/ghost.js';
 import { knownComboIds } from '../engine/combo.js';
 import { comboView } from './labels.js';
 import { innScreen, facilityScreen, stashScreen, prepScreen, resultScreen, settingsScreen, boardScreen, decorScreen } from './screens/inn.js';
@@ -143,6 +144,37 @@ export function startBattleScreen(o) {
   return scr;
 }
 
+// ───────── ゴースト宿（掲示板）：相手のデッキと決まったターン数で勝負 ─────────
+function startGhost(code) {
+  const g = decodeGhost(base, code);
+  if (!g) { toast('読めないコード'); return; }
+  const deck = H.deck.map((u) => H.stash.find((x) => x.uid === u)).filter(Boolean);
+  if (deck.length < base.balance.hands.play.deckMin) { toast(`デッキが${base.balance.hands.play.deckMin}枚に足りない（蔵で組む）`); return; }
+  toast('相手の宿の論破値を数えています…');
+  setTimeout(() => {
+    const power = ghostPower(base, g);
+    const B = ghostBattle(base, g, deck, H.loadout.guest || Object.keys(base.content.guests)[0], power);
+    const env = openBattle(base, B);
+    startBattle(B, env);
+    const scr = battleScreen({
+      app, queue, settings, saveSettings, base, B, env,
+      onExit: () => innCtx.go.board(),
+      unitSeen: (u) => H.records.unitsSeen.includes(u),
+      markUnit: (u) => { H.records.unitsSeen.push(u); persist('inn'); },
+      onDone: (b) => {
+        const r = finishGhost(base, H, g, b);
+        persist('inn');
+        toast(r.won ? `「${g.name}」に勝った！${r.zeni ? `（宿銭＋${r.zeni}）` : ''}` : `「${g.name}」に負けた（${r.rec.tries}戦${r.rec.wins}勝）`);
+        innCtx.go.board();
+      },
+    });
+    scr.sides = true;
+    scr.where = 'ghost';
+    window.__taabuka.battle = { B, env, scr };
+    show(scr);
+  }, 60);
+}
+
 // ───────── セーブ ─────────
 let H = null;   // 宿
 let D = null;   // 潜行中
@@ -257,7 +289,7 @@ const innCtx = {
     inn: () => goInn(), stash: () => show(stashScreen(innCtx)), facility: (id) => show(facilityScreen(innCtx, id)),
     prep: () => show(prepScreen(innCtx)), settings: () => show(settingsScreen(innCtx)),
     zukan: () => show(zukanScreen({ ...ctx, back: goInn })), dive: (s) => startDive(s), sudomari: () => startDive(true),
-    board: () => show(boardScreen(innCtx)), decor: () => show(decorScreen(innCtx)), daily: (date) => startDive(false, { daily: date }), shared: (code) => startDive(false, { code }), weekly: (week) => startDive(false, { weekly: week }),
+    board: () => show(boardScreen(innCtx)), decor: () => show(decorScreen(innCtx)), daily: (date) => startDive(false, { daily: date }), shared: (code) => startDive(false, { code }), weekly: (week) => startDive(false, { weekly: week }), ghost: (code) => startGhost(code),
   },
 };
 function goInn() { if (!H) return home(); if (H.diving && D) return showDive(); const s2 = innScreen(innCtx); s2.where = 'inn'; show(s2); }
