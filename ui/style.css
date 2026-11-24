@@ -563,3 +563,10 @@ button { font: inherit; color: inherit; }
 .cmb { color: var(--acc); font-weight: 700; }
 #tip .cmb { color: #ffb08a; }
 .zrow .zfx { grid-column: 1 / -1; font-size: 13px; color: var(--ink); opacity: .8; margin: -4px 0 4px; }
+/* 宿の絵と格 */
+.innart { position: relative; display: block; width: 100%; padding: 0; border: 2px solid #5a3a22; border-radius: 10px; overflow: hidden; background: #2a3a5c; cursor: pointer; flex-shrink: 0; }
+.innart .art svg { display: block; width: 100%; height: auto; max-height: 120px; }
+.innart.big .art svg { max-height: 200px; }
+.innart .rank { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; align-items: baseline; padding: 3px 10px; background: linear-gradient(transparent, #1b1612cc 40%); color: #f6e8c6; font-size: 13px; }
+.innart .rank b { font-family: var(--mincho); font-size: 18px; color: #ffd27a; }
+.innart .rank .go { margin-left: auto; font-weight: 700; }

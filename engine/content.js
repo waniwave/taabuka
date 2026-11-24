@@ -230,6 +230,7 @@ export async function loadContent(io) {
     if (f === 'facilities.yaml') content.facilities = list;
     if (f === 'achievements.yaml') content.achievements = list;
     if (f === 'shibari.yaml') content.shibari = list;
+    if (f === 'decor.yaml') content.decor = list;
     if (f === 'combos.yaml') { content.combos = list.combos || []; content.comboShortsRaw = list.shorts || {}; }
     if (f === 'affixes.yaml') for (const d of list) putDef(content, 'affixes', d, `content/${f}`, add);
   }

@@ -1,6 +1,7 @@
 // 宿の画面：宿（施設の縦一覧）・各施設・蔵と編成・潜行準備・結果・設定（仕様書 第6章・第10章）
 // 状態 H は engine/meta.js が持つ。画面は H を描き、meta.js の関数を呼んで ctx.save() するだけ。
 
+import { innArt } from '../innart.js';
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
 import { thingEl, pickThing } from '../things.js';
 import { slotLabel, rarOfCard, ATTR_KIND, attrExplain, comboEffText } from '../labels.js';
@@ -10,7 +11,7 @@ import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
   facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
-  shikomiMenu, applyShikomi, basicGoods, buyBasic, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
+  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
 const FAC_TEXT = {
@@ -89,6 +90,7 @@ export function innScreen(ctx) {
     put(root, 
       top('宿', H, null, h('button.btn', { type: 'button', onclick: () => rulesSheet(ctx) }, ['遊び方'])),
       ctx.updateReady?.() ? h('button.btn.update', { type: 'button', onclick: () => ctx.applyUpdate() }, ['新しい版があります。更新する']) : null,
+      (() => { const ds = decorState(base, H); return h('button.innart', { type: 'button', onclick: () => ctx.go.decor() }, [h('div.art', { html: innArt(ds) }), h('div.rank', {}, [h('b', { text: ds.rank }), h('span', { text: ds.nextRank ? `格 ${ds.pts}／次「${ds.nextRank.name}」${ds.nextRank.pts}` : `格 ${ds.pts}` }), h('span.go', { text: '内装 ›' })])]); })(),
       h('div.recs', { text: `最深 B${H.records.deepest}・最大論破値 ${format(H.records.maxV)}・脱出 ${H.records.extracts}・未帰還 ${H.records.deaths}` }),
       h('div.facs', {}, rows),
       H.overflow ? h('p.warn', { text: `蔵があふれている（${room.used}/${room.cap}）。売ってから潜る` }) : null,
@@ -667,6 +669,32 @@ export function boardScreen(ctx) {
       top('掲示板', H, () => ctx.go.inn()),
       h('div.chips.btabs', {}, ['日替わり', '共有コード', '縛り潜行', '噂'].map((k) => h(`button.chip${k === tab ? '.on' : ''}`, { type: 'button', onclick: () => { tab = k; render(); } }, [k]))),
       h('main.ibody', {}, body()),
+    );
+  }
+  render();
+  return { el: root, render };
+}
+
+// ───────────────────────── 内装（宿の格） ─────────────────────────
+export function decorScreen(ctx) {
+  const { base, app } = ctx;
+  const H = ctx.H();
+  const root = h('div.scr.inn.decor');
+  const perkText = (p = {}) => [p.startZeni && `潜行の始めに宿銭＋${p.startZeni}`, p.maxHp && `体力の上限＋${p.maxHp}`, p.rumor && `帰るたびの噂＋${p.rumor}`, p.song && `宿の曲「${p.song}」`].filter(Boolean).join('・');
+  function render() {
+    const ds = decorState(base, H);
+    put(root,
+      top('内装', H, () => ctx.go.inn()),
+      h('div.innart.big', {}, [h('div.art', { html: innArt(ds) }), h('div.rank', {}, [h('b', { text: ds.rank }), h('span', { text: ds.nextRank ? `格 ${ds.pts}／次「${ds.nextRank.name}」まで ${ds.nextRank.pts - ds.pts}` : `格 ${ds.pts}（最高）` })])]),
+      h('p.q.center', { text: '宿銭で宿を飾る。買うと絵が変わり「宿の格」が上がる。強さにはほとんど関わらない（少しだけ便利なものもある）。' }),
+      h('main.ibody', {}, ds.slots.map((s) => h('div.attrrow', {}, [
+        h('div', {}, [
+          h('b', { text: `${s.name}：${s.cur.name}` }),
+          s.next ? h('div.ax', { text: `次「${s.next.name}」格＋${s.next.pts}${perkText(s.next.perk) ? `・${perkText(s.next.perk)}` : ''}` }) : h('div.q', { text: '最高の段' }),
+          perkText(s.cur.perk) ? h('div.q', { text: `いま：${perkText(s.cur.perk)}` }) : null,
+        ]),
+        s.next ? h('button.btn', { type: 'button', disabled: H.zeni < s.next.cost, onclick: () => { if (guard(() => buyDecor(base, H, s.id))) { ctx.save(); ctx.refreshBgm?.(); SE.fanfare?.(); render(); toast(`${s.next.name}にした`); } } }, [`${s.next.cost}`]) : null,
+      ]))),
     );
   }
   render();

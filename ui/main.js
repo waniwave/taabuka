@@ -11,10 +11,10 @@ import { diveScreen } from './screens/dive.js';
 import { zukanScreen } from './screens/zukan.js';
 import { fxLabScreen } from './screens/fxlab.js';
 import { diveBattle, finishBattle, keepBattle, saveDive, loadDive } from '../engine/dive.js';
-import { newInn, saveInn, loadInn, beginDive, beginDaily, beginShared, finishDive, starterIds, ownedSet } from '../engine/meta.js';
+import { newInn, saveInn, loadInn, beginDive, beginDaily, beginShared, finishDive, starterIds, ownedSet, decorState } from '../engine/meta.js';
 import { knownComboIds } from '../engine/combo.js';
 import { comboView } from './labels.js';
-import { innScreen, facilityScreen, stashScreen, prepScreen, resultScreen, settingsScreen, boardScreen } from './screens/inn.js';
+import { innScreen, facilityScreen, stashScreen, prepScreen, resultScreen, settingsScreen, boardScreen, decorScreen } from './screens/inn.js';
 import { readAll, write, exportText, importText } from './save.js';
 import { setFlashOptions } from './fx/flash.js';
 import { initParticles, setParticleScale } from './fx/particles.js';
@@ -62,7 +62,7 @@ function ambience(where, D = null) {
   app2.classList.toggle('deep2', no >= 3);
   if (where === 'landing') { stopBgm(); startHeart(); return; }
   stopHeart();
-  if (where === 'inn' || where === 'title') playBgm('宿', where === 'title' ? -5 : 0);
+  if (where === 'inn' || where === 'title') playBgm(where === 'inn' && H ? (decorState(base, H).perks.song ?? '宿') : '宿', where === 'title' ? -5 : 0);
   else if (where === 'boss') playBgm('層主', -(no - 1) * 2);
   else if (where === 'dive') playBgm(L?.id ?? 'layer1', -((D?.floor ?? 1) - 1));
   else if (where === 'title') stopBgm();
@@ -241,7 +241,7 @@ function showDiveBattle() {
 
 // ───────── 宿 ─────────
 const innCtx = {
-  app, base, coach: null, rules: () => rules(base), settings, saveSettings, queue, applySettings, H: () => H, save: () => persist('inn'),
+  app, base, coach: null, rules: () => rules(base), settings, saveSettings, queue, applySettings, H: () => H, save: () => persist('inn'), refreshBgm: () => ambience('inn'),
   exportText: async () => { await saving; return exportText(saveInn(H), D ? saveDive(D) : null); },
   importText: async (t) => {
     const o = await importText(t);
@@ -256,7 +256,7 @@ const innCtx = {
     inn: () => goInn(), stash: () => show(stashScreen(innCtx)), facility: (id) => show(facilityScreen(innCtx, id)),
     prep: () => show(prepScreen(innCtx)), settings: () => show(settingsScreen(innCtx)),
     zukan: () => show(zukanScreen({ ...ctx, back: goInn })), dive: (s) => startDive(s), sudomari: () => startDive(true),
-    board: () => show(boardScreen(innCtx)), daily: (date) => startDive(false, { daily: date }), shared: (code) => startDive(false, { code }),
+    board: () => show(boardScreen(innCtx)), decor: () => show(decorScreen(innCtx)), daily: (date) => startDive(false, { daily: date }), shared: (code) => startDive(false, { code }),
   },
 };
 function goInn() { if (!H) return home(); if (H.diving && D) return showDive(); const s2 = innScreen(innCtx); s2.where = 'inn'; show(s2); }

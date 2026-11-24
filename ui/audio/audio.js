@@ -103,6 +103,8 @@ const SONGS = {
   layer1: { bpm: 96, wave: 'triangle', root: 196, scale: [0, 2, 3, 7, 8], mel: [0, -1, 0, 2, 3, -1, 2, -1, 0, 1, 2, 4, 3, -1, 2, -1], bass: [0, 0, -4, -2] },
   layer2: { bpm: 88, wave: 'sine', root: 174.6, scale: [0, 1, 5, 7, 8], mel: [4, -1, 3, -1, 2, 1, 0, -1, 2, -1, 3, 4, 2, -1, 1, -1], bass: [0, -2, 1, -4] },
   層主: { bpm: 132, wave: 'square', root: 146.8, scale: [0, 1, 3, 6, 7], mel: [0, 0, 3, 0, 4, 3, 1, 0, 0, 0, 3, 0, 4, 5, 4, 3], bass: [0, 0, 1, -1] },
+  '宿・三味線': { bpm: 92, wave: 'sawtooth', root: 220, scale: [0, 1, 5, 7, 8], mel: [0, 2, 3, 2, 4, 3, 2, -1, 0, 1, 2, 4, 5, 4, 2, -1], bass: [0, -3, -2, -5] },
+  '宿・囃子': { bpm: 120, wave: 'square', root: 261.6, scale: [0, 2, 5, 7, 9], mel: [0, 2, 4, 2, 5, 4, 2, 0, 4, 5, 6, 5, 4, 2, 4, -1], bass: [0, 0, -3, -2] },
   脱出: { bpm: 120, wave: 'triangle', root: 261.6, scale: [0, 2, 4, 7, 9], mel: [0, 2, 4, 5, 4, 2, 4, -1], bass: [0, -3] },
 };
 let bgm = null, pendingBgm = null;

@@ -323,6 +323,39 @@ export function buyDeck(base, H, cat, asDeck = true) {
   return got;
 }
 
+// ───────── 宿の内装と格（宿銭の使い道。強さにはほぼ関わらない） ─────────
+/** 内装の今の状態：場所ごとの段・格の点・格の名前・便利（perk） */
+export function decorState(base, H) {
+  const DC = base.content.decor || { slots: [], ranks: [{ pts: 0, name: '宿' }] };
+  const lv = H.decor || {};
+  let pts = 0;
+  const perks = { startZeni: 0, maxHp: 0, rumor: 0, song: null };
+  const slots = DC.slots.map((s) => {
+    const n = Math.min(lv[s.id] ?? 0, s.levels.length - 1);
+    for (let i = 0; i <= n; i++) {
+      pts += s.levels[i].pts || 0;
+      const p = s.levels[i].perk || {};
+      if (p.song) perks.song = p.song;
+    }
+    const p = s.levels[n].perk || {};
+    for (const k of ['startZeni', 'maxHp', 'rumor']) perks[k] += p[k] || 0;
+    return { id: s.id, name: s.name, lv: n, cur: s.levels[n], next: s.levels[n + 1] ?? null };
+  });
+  const ranks = DC.ranks;
+  let ri = 0;
+  ranks.forEach((r, i) => { if (pts >= r.pts) ri = i; });
+  return { slots, pts, rank: ranks[ri].name, rankIx: ri, nextRank: ranks[ri + 1] ?? null, perks };
+}
+/** 内装の次の段を買う */
+export function buyDecor(base, H, slotId) {
+  const st = decorState(base, H).slots.find((s) => s.id === slotId);
+  check(st && st.next, 'これ以上は無い');
+  check(H.zeni >= st.next.cost, '宿銭が足りない');
+  H.zeni -= st.next.cost;
+  (H.decor ||= {})[slotId] = st.lv + 1;
+  return H;
+}
+
 // ───────── コンボの発見と噂 ─────────
 /** 持ったことのある札（コンボが分かるかどうかに使う） */
 export function ownedSet(H) { return new Set([...H.codex.owned, ...H.stash.filter((x) => x.type === 'card').map((x) => x.id)]); }
@@ -597,6 +630,10 @@ export function beginDive(base, H, o) {
     pool: poolOf(base, H, L.guest), carry: carryOf(base, H, 0), guestState: { ...(L.choose?.[L.guest] || {}) },
     ...(L.shibari ? { shibari: L.shibari } : {}), ...(L.warp ? { startFloor: L.warp } : {}),
   });
+  // 宿の内装の便利（暖簾＝始めの宿銭、湯＝体力の上限）
+  const pk = decorState(base, H).perks;
+  if (pk.maxHp) { D.maxHp += pk.maxHp; D.hp += pk.maxHp; }
+  if (pk.startZeni) D.zeni += pk.startZeni;
   D.innDive = H.records.dives + 1;
   // 稽古の潜行（最初の1回・女将の案内つき）：倒れても持ち込んだ物は蔵に戻る。懐の拾い物は失う
   if (o.practice && H.records.dives === 0) D.practice = true;
@@ -857,5 +894,6 @@ export function finishDive(base, H, D) {
   H.diving = false;
   H.lastResult = rep;
   rep.rumor = addRumor(base, H);
+  for (let i = 0; i < decorState(base, H).perks.rumor; i++) addRumor(base, H);
   return rep;
 }
