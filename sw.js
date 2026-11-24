@@ -1,6 +1,6 @@
 // サービスワーカー：オフライン起動。BUILD ごとに先読みし直す（一覧は tools/release.mjs が書く）。
 // 新しい版が入っても勝手に切り替えない。宿の画面の「更新」で切り替える（SKIP_WAITING を受けたら入れ替わる）。
-const BUILD = '1.2.0';
+const BUILD = '1.3.0';
 const FILES = [
   './content/achievements.yaml',
   './content/affixes.yaml',
@@ -8,6 +8,7 @@ const FILES = [
   './content/balance/depth.yaml',
   './content/balance/economy.yaml',
   './content/balance/hands.yaml',
+  './content/balance/moods.yaml',
   './content/balance/rarity.yaml',
   './content/balance/tiers.yaml',
   './content/combos.yaml',
@@ -175,6 +176,8 @@ const FILES = [
   './content/sets/noren_soto/items.yaml',
   './content/sets/noren_soto/relics.yaml',
   './content/sets/noren_soto/set.yaml',
+  './content/sets/ofuzake/cards.yaml',
+  './content/sets/ofuzake/set.yaml',
   './content/sets/ryukogo/cards.yaml',
   './content/sets/ryukogo/custom/kougo.js',
   './content/sets/ryukogo/custom/nibai.js',
@@ -227,6 +230,7 @@ const FILES = [
   './engine/vocab/expr.js',
   './engine/vocab/if.js',
   './engine/vocab/index.js',
+  './engine/vocab/mood.js',
   './engine/vocab/rule.js',
   './engine/vocab/show.js',
   './engine/vocab/when.js',
@@ -246,6 +250,7 @@ const FILES = [
   './ui/fx/particles.js',
   './ui/fx/queue.js',
   './ui/fx/shows.js',
+  './ui/fx/silly.js',
   './ui/innart.js',
   './ui/items.js',
   './ui/labels.js',
