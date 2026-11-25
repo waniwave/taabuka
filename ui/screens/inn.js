@@ -227,8 +227,8 @@ export function facilityScreen(ctx, id) {
         return [
           h('p', { text: `懐 ${c.pouch}・お守り袋 ${c.charm}` }),
           h('h3', { text: `両替：お土産${E.give}つ → 好きなお土産1つ（${ui.give.size}/${E.give}）` }),
+          ui.give.size === E.give ? h('div.chips.wrap', {}, [h('span.q', { text: '何に替える？' }), ...targets.map((d) => h('button.chip', { type: 'button', onclick: () => act(() => { exchangeSouvenir(base, H, [...ui.give], d.id); ui.give.clear(); toast(`${d.name}に替えた`); }) }, [d.name]))]) : null,
           sv.length ? h('div.things.list', {}, sv.map((x) => thingEl(base, x, { on: ui.give.has(x.uid), onclick: () => { if (ui.give.has(x.uid)) ui.give.delete(x.uid); else if (ui.give.size < E.give) ui.give.add(x.uid); render(); } }))) : h('p.q', { text: 'お土産が無い' }),
-          ui.give.size === E.give ? h('div.chips.wrap', {}, targets.map((d) => h('button.chip', { type: 'button', onclick: () => act(() => { exchangeSouvenir(base, H, [...ui.give], d.id); ui.give.clear(); toast(`${d.name}に替えた`); }) }, [d.name]))) : null,
         ];
       }
       case 'kyakuma': {
@@ -328,7 +328,6 @@ export function facilityScreen(ctx, id) {
     const up = upgradeInfo(base, H, id);
     put(root, 
       top(`${def.name} Lv${lv}`, H, () => ctx.go.inn()),
-      h('p.q', { text: def.text ?? '' }),
       h('main.ibody', {}, bodyOf()),
       h('div.detail.fdetail', { html: '<span class="q">押した物の説明がここに出る</span>' }),
       up.max ? null : h('div.upg', {}, [
