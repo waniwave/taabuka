@@ -235,6 +235,7 @@ export function battleScreen(o) {
       refs.cards.set(c.uid, card);
       el.append(card);
     });
+    refs.handEl = el; el.classList.toggle('picking', st.sel.length > 0);
     return el;
   }
 
@@ -309,6 +310,7 @@ export function battleScreen(o) {
     const { calc, calcHd, calcNums } = refs;
     if (!calc) return;
     for (const [uid, el] of refs.cards) el.classList.toggle('sel', st.sel.includes(B.hand.findIndex((c) => c.uid === uid)));
+    refs.handEl?.classList.toggle('picking', st.sel.length > 0);
     const cards = st.sel.map((i) => B.hand[i]);
     const need = choicesFor(env, cards);
     for (const k of Object.keys(st.choices)) if (!(k in need)) delete st.choices[k];

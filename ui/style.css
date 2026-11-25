@@ -719,7 +719,6 @@ button { font: inherit; color: inherit; }
 .foe .nm { line-height: 15px; }
 .hpw .ctr { flex: 0 0 auto; width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 900; color: #fff; background: linear-gradient(#e0603a, #a0301a); border-radius: 6px; height: 22px; line-height: 22px; text-align: center; transition: width .2s, margin .2s; }
 .hpw .ctr.on { width: auto; padding: 0 6px; margin-left: 4px; }
-.btn .gq { display: block; font-size: 10px; line-height: 10px; color: #3a6aa8; font-weight: 900; }
 .btn.evc { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .btn.evc .evh { font-size: 11px; color: var(--quiet, #8a7f6e); font-weight: 400; }
 .evfx { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
@@ -730,3 +729,47 @@ button { font: inherit; color: inherit; }
 .evf.none { color: var(--quiet, #8a7f6e); font-weight: 400; }
 @keyframes evfin { from { opacity: 0; transform: translateX(-12px); } }
 .flv { font-size: 13px; color: var(--quiet, #8a7f6e); font-style: italic; margin: 0 0 4px; text-align: center; }
+
+/* ───────── 第7弾 Y1：選択中をはっきり ───────── */
+.card { transition: transform .14s, filter .14s, opacity .14s, box-shadow .14s; }
+.card.sel { transform: translateY(-12px) scale(1.04); z-index: 3; box-shadow: 0 0 0 3px var(--acc), 0 8px 14px -4px #0008, 0 0 16px 2px color-mix(in srgb, var(--acc) 55%, transparent); }
+.card.sel::after { content: '✓'; position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: var(--acc); color: #fff; font-weight: 900; font-size: 16px; line-height: 26px; text-align: center; box-shadow: 0 2px 4px #0006; z-index: 4; pointer-events: none; }
+.hand.picking .card:not(.sel) { filter: saturate(.55) brightness(.92); opacity: .78; }
+.thing.took { border-color: var(--acc2); border-width: 2.5px; border-left-width: 6px; background: color-mix(in srgb, var(--acc2) 22%, #fbf7ee); box-shadow: 0 0 0 1px var(--acc2) inset; position: relative; }
+.thing.took::after { content: '✓'; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; background: var(--acc2); color: #fff; font-weight: 900; font-size: 13px; line-height: 22px; text-align: center; pointer-events: none; }
+.thing.hasact.took::after { right: auto; left: -6px; top: -6px; transform: none; }
+.thing.focus { outline: 3px solid var(--acc); outline-offset: 1px; box-shadow: 0 0 10px color-mix(in srgb, var(--acc) 40%, transparent); }
+.door.act { border-color: var(--acc); border-width: 3px; animation: dooract 1.6s ease-in-out infinite; }
+@keyframes dooract { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 35%, transparent), 0 0 14px 2px color-mix(in srgb, var(--acc) 45%, transparent); } }
+.drow.next .door:not(.act) { opacity: .55; }
+.chip.on { box-shadow: 0 0 0 2px var(--acc) inset; font-weight: 700; }
+/* 流すボタンの受けの見込み（縦に割れないように横並び） */
+.ops .btn { white-space: nowrap; }
+.ops .btn { position: relative; }
+.btn .gq { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); font-size: 11px; line-height: 16px; padding: 0 5px; border-radius: 8px; background: #3a6aa8; color: #fff; font-weight: 900; pointer-events: none; }
+/* 押せる所の手触り（押すと沈む）・主ボタンは朱で塗る・使えないボタンははっきり薄く */
+.btn, .chip, .facrow, .thing.tap, .door { -webkit-tap-highlight-color: transparent; }
+.btn { box-shadow: 0 2px 0 #0002, inset 0 1px 0 #fff8; transition: transform .06s, box-shadow .06s, background .12s; }
+.btn:active:not(:disabled), .chip:active, .facrow:active, .thing.tap:active { transform: translateY(1px) scale(.985); box-shadow: 0 0 0 #0000, inset 0 1px 2px #0002; }
+.btn.main { background: linear-gradient(#c8553c, #a8371f); border-color: #8a2a16; color: #fff8ee; text-shadow: 0 1px 0 #0004; box-shadow: 0 2px 0 #6a1e0e, inset 0 1px 0 #ffffff40; }
+.btn.main:disabled { background: var(--paper2); color: var(--quiet); border-color: var(--line); text-shadow: none; box-shadow: none; }
+.btn:disabled { opacity: .45; box-shadow: none; filter: grayscale(.4); }
+.hold.main { color: #fff8ee; }
+/* 潜行準備：よく出る札と素材を小さな札で */
+.dginfo { display: flex; flex-direction: column; gap: 6px; }
+.dginfo .lbl { font-size: 12px; color: var(--quiet); margin-right: 4px; flex: 0 0 auto; }
+.dgcats { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+.dgcats .glyph { width: 20px; height: 20px; font-size: 13px; line-height: 20px; border-radius: 4px; color: #fff; text-align: center; display: inline-block; }
+.svchips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.svc { font-size: 12px; padding: 2px 7px; border-radius: 10px; border: 1px solid var(--line); background: #fbf7ee; white-space: nowrap; }
+.svc.own { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 10%, #fbf7ee); font-weight: 700; }
+.svc.own b { color: var(--acc); margin-right: 1px; }
+.svc i { font-style: normal; color: var(--acc2); margin-left: 3px; font-weight: 700; }
+/* 宿の施設の一覧：名前とLv・いま・次 */
+.facrow { grid-template-rows: auto auto; align-items: center; min-height: 52px; }
+.facrow .fn { grid-row: span 2; flex-direction: column; white-space: nowrap; }
+.facrow .fe { color: var(--ink); font-size: 14px; }
+.facrow .fu { font-size: 12px; }
+.facrow .fu.ok { color: #fff; background: var(--good); border-radius: 6px; padding: 0 6px; justify-self: start; }
+/* 大事な数は明朝で */
+.top b, .risk b, .shopcell .pr, .thing .pr { font-family: var(--mincho); }

@@ -7,7 +7,7 @@ import { shihanInfo } from '../../engine/keiko.js';
 import { innArt } from '../innart.js';
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
 import { thingEl, pickThing, thingTip } from '../things.js';
-import { slotLabel, rarOfCard, ATTR_KIND, attrExplain, comboEffText, floorName } from '../labels.js';
+import { catColor, catGlyph, slotLabel, rarOfCard, ATTR_KIND, attrExplain, comboEffText, floorName } from '../labels.js';
 import { num as format } from '../num.js';
 import { SE } from '../audio/audio.js';
 import { confetti, shards } from '../fx/particles.js';
@@ -83,8 +83,7 @@ export function innScreen(ctx) {
       const up = upgradeInfo(base, H, f.id);
       const row = h('button.facrow', { type: 'button', onclick: () => ctx.go.facility(f.id) }, [
         h('div.fn', {}, [h('b', { text: f.name }), h('span.lv', { text: `Lv${lv}` })]),
-        h('div.fp', { text: f.text ?? '' }),
-        h('div.fe', { text: `いま：${effText(base, H, f.id, lv)}` }),
+        h('div.fe', { text: effText(base, H, f.id, lv) }),
         h(`div.fu${up.ok ? '.ok' : ''}`, { text: up.max ? '―' : up.next?.ready === false ? '―' : up.ok ? '改装できる' : `次 ${costText(base, up.cost)}` }),
       ]);
       return row;
@@ -556,7 +555,19 @@ export function prepScreen(ctx) {
           h('button.chip', { type: 'button', onclick: () => dungeonSheet(ds) }, [`穴 ${open.length}／${ds.length}`]),
         ])]);
       })(),
-      (() => { const cur = dungeonList(base, H).find((d) => d.id === (L.dungeon || 'honko')); const sv = souvenirsOf(base, cur?.id ?? 'honko'); return h('p.q', { text: [cur?.cats?.length ? `よく出る札：${cur.cats.join('・')}` : '', `素材：${sv.map((x) => x.own ? `★${x.name}` : x.name).join('・')}`].filter(Boolean).join('　') }); })(),
+      (() => {
+        const cur = dungeonList(base, H).find((d) => d.id === (L.dungeon || 'honko'));
+        const sv = souvenirsOf(base, cur?.id ?? 'honko');
+        const have = (id) => H.stash.filter((x) => x.type === 'souvenir' && x.id === id).length;
+        return h('div.dginfo', {}, [
+          cur?.cats?.length ? h('div.dgcats', {}, [h('span.lbl', { text: 'よく出る札' }), ...cur.cats.map((c) => h('span.glyph', { style: { background: catColor(c) }, title: c }, [catGlyph(c)]))]) : null,
+          h('div.svchips', {}, [h('span.lbl', { text: '素材' }), ...sv.map((x) => {
+            const el = h(`span.svc${x.own ? '.own' : ''}`, {}, [x.own ? h('b', { text: '★' }) : null, x.name, have(x.id) ? h('i', { text: `×${have(x.id)}` }) : null]);
+            tip(el, () => `<b>${esc(x.name)}</b>${x.own ? '<br><span class="q">この穴でしか出ない</span>' : ''}<br><span class="q">蔵に ${have(x.id)}</span>`);
+            return el;
+          })]),
+        ]);
+      })(),
       warpChoices(base, H).length > 1 ? h('div.prow', {}, [h('span', { text: '入口（ワープ）' }),
         h('div.chips', {}, warpChoices(base, H).map((f) => h(`button.chip${(L.warp || 1) === f ? '.on' : ''}`, { type: 'button', onclick: () => { L.warp = f === 1 ? null : f; ctx.save(); render(); } }, [floorName(base.content, L.dungeon || 'honko', f)])))]) : null,
       L.warp ? h('p.q', { text: `${floorName(base.content, L.dungeon || 'honko', L.warp)}から（上の階の拾い物と宿銭は無し）` }) : null,
