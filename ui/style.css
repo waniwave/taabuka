@@ -657,3 +657,6 @@ button { font: inherit; color: inherit; }
 .dgrow b { font-family: var(--mincho); font-size: 17px; }
 .dgrow.locked b { color: var(--quiet); }
 .dgrow .q { font-size: 13px; }
+.lastwords { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--acc); background: #fbf7ee; }
+.lastwords .lw b { font-size: 13px; color: var(--quiet); margin-right: 6px; }
+.lastwords .lw span { font-size: 15px; }

@@ -652,6 +652,14 @@ export function warpChoices(base, H, dg = H.loadout?.dungeon || 'honko') {
 }
 
 // ───────── テーマの穴（content/dungeons.yaml） ─────────
+/** その穴で出るお土産（専用のもの／層の番号で出るもの）。[{id, name, own, layers:[a,b]}] */
+export function souvenirsOf(base, dg = 'honko') {
+  const C = base.content;
+  const add = C.dungeons?.[dg]?.rarityAdd ?? 0;
+  const n = layerList(C, dg).length;
+  return Object.values(C.souvenirs || {}).filter((s) => !s.event && (s.dungeons ? s.dungeons.includes(dg) : (s.layers?.[0] ?? 1) <= n + add && (s.layers?.[1] ?? 99) >= 1 + add))
+    .map((s) => ({ id: s.id, name: s.name, own: !!s.dungeons, layers: s.layers ?? null }));
+}
 /** 穴の一覧と開いているか。本坑はいつでも */
 export function dungeonList(base, H) {
   const C = base.content;

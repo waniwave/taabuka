@@ -599,7 +599,7 @@ export function battleScreen(o) {
         case 'intent': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); if (f) queue.pop(`次は${e.act}`, f.el, null, 'note'); } }); break;
         case 'presence': T.push({ ms: MS.note, run: () => queue.pop(`気配+${e.add}`, refs.calc, null, 'note') }); break;
         case 'error': T.push({ ms: MS.note, run: () => { console.warn('[記録]', e.hook, e.message); queue.pop('（特注の不具合）', refs.calc, null, 'note'); } }); break;
-        case 'end': flushStage(); T.push({ ms: MS.banner, run: () => (setBgmMood(null), (e.result === 'win' && (() => { const last = B.enemies.find((x) => x.kind !== '通常') ?? B.enemies[B.enemies.length - 1]; const l = last && pickLine(last.id, 'defeat'); if (l) playShow('吹き出し', `${last.name}「${l}」`, X()); })(), queue.banner(e.result === 'win' ? '勝ち' : e.result === 'lose' ? '未帰還' : e.result === 'timeup' ? '時間切れ' : '脱出', e.result === 'win' ? '' : 'big') ))}); break;
+        case 'end': flushStage(); T.push({ ms: MS.banner, run: () => (setBgmMood(null), (queue.banner(e.result === 'win' ? '勝ち' : e.result === 'lose' ? '未帰還' : e.result === 'timeup' ? '時間切れ' : '脱出', e.result === 'win' ? '' : 'big') ))}); break;
         default: break;
       }
     }
@@ -634,6 +634,13 @@ export function battleScreen(o) {
   }
 
   // ───────── 窓 ─────────
+  /** 論客の最後のひと言（結果の窓に、1人1行） */
+  function lastWords() {
+    if (B.result !== 'win') return null;
+    const seen = new Set();
+    const rows = B.enemies.filter((e) => !seen.has(e.id) && seen.add(e.id)).map((e) => { const l = pickLine(e.id, 'defeat'); return l ? h('div.lw', {}, [h('b', { text: e.name }), h('span', { text: `「${l}」` })]) : null; }).filter(Boolean);
+    return rows.length ? h('div.lastwords', {}, rows) : null;
+  }
   function showResult() {
     if (o.onDone) {
       const ok = B.overkill;
@@ -641,6 +648,7 @@ export function battleScreen(o) {
         h('h2', { text: B.result === 'win' ? '勝ち' : B.result === 'lose' ? '倒れた' : '脱出' }),
         h('p', { text: `${B.turn}ターン　最大論破値 ${format(B.stats.maxV)}${B.zeni ? `　宿銭 ${B.zeni}` : ''}` }),
         ok?.level ? h('p', { text: `過剰論破：${ok.level}（×${fmtMul(ok.r)}）` }) : null,
+        lastWords(),
         h('div.row', {}, [h('button.btn.main', { type: 'button', onclick: () => { s.close(); o.onDone(B); } }, ['進む'])]),
       ]);
       return;
@@ -650,6 +658,7 @@ export function battleScreen(o) {
       h('h2', { text: B.result === 'win' ? '勝ち' : B.result === 'lose' ? '未帰還' : '脱出' }),
       h('p', { text: `${B.turn}ターン　最大論破値 ${format(B.stats.maxV)}　宿銭 ${B.zeni}` }),
       ok?.level ? h('p', { text: `過剰論破：${ok.level}（×${fmtMul(ok.r)}）` }) : null,
+      lastWords(),
       h('div.row', {}, [
         o.onRestart ? h('button.btn.main', { type: 'button', onclick: () => { s.close(); o.onRestart(); } }, ['もう一戦']) : null,
         h('button.btn', { type: 'button', onclick: () => { s.close(); o.onExit(); } }, ['戻る']),
