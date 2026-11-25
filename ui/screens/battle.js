@@ -104,7 +104,7 @@ export function battleScreen(o) {
 
   function slotsShown() {
     const ring = balance.tiers.ring.slice();
-    const no = layerNoAt(content, B.floor);
+    const no = layerNoAt(content, B.floor, B.dungeon);
     for (const [k, d] of Object.entries(balance.tiers.missing || {})) if (Object.values(B.banzuke).includes(k) || no >= (d.fromLayer ?? 99)) ring.push(k);
     return ring;
   }

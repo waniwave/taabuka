@@ -7,14 +7,14 @@ import { shihanInfo } from '../../engine/keiko.js';
 import { innArt } from '../innart.js';
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
 import { thingEl, pickThing, thingTip } from '../things.js';
-import { slotLabel, rarOfCard, ATTR_KIND, attrExplain, comboEffText } from '../labels.js';
+import { slotLabel, rarOfCard, ATTR_KIND, attrExplain, comboEffText, floorName } from '../labels.js';
 import { num as format } from '../num.js';
 import { SE } from '../audio/audio.js';
 import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
   facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
-  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, exchangeSouvenir, careInfo, careRegular, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
+  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, exchangeSouvenir, careInfo, careRegular, dungeonList, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
 const FAC_TEXT = {
@@ -491,6 +491,16 @@ export function prepScreen(ctx) {
       draw();
     });
   }
+  function dungeonSheet(ds) {
+    const s2 = sheet(app, [
+      h('h2', { text: '穴' }),
+      h('div.mlist', {}, ds.map((d) => h(`div.dgrow${d.open ? '' : '.locked'}`, {}, [
+        h('b', { text: d.open ? d.name : '？？？' }),
+        h('span.q', { text: d.open ? [d.line, d.cats?.length ? `よく出る：${d.cats.join('・')}` : '', d.id !== 'honko' ? `最深 ${floorName(base.content, d.id, d.deepest)}${d.cleared ? '・層主撃破' : ''}` : ''].filter(Boolean).join('　') : `開け方：${d.how}` }),
+      ]))),
+      h('div.row', {}, [h('button.btn.main', { type: 'button', onclick: () => s2.close() }, ['閉じる'])]),
+    ]);
+  }
   function render() {
     const info = prepInfo(base, H);
     const g = C.guests[L.guest];
@@ -515,9 +525,18 @@ export function prepScreen(ctx) {
           h('button.btn.small', { type: 'button', disabled: L.depth >= H.unlocked.depth, onclick: () => { L.depth = Math.min(H.unlocked.depth, L.depth + 1); ctx.save(); render(); } }, ['＋']),
         ]),
         (() => { const t = h('span.q.dtext', { text: depthText(base, L.depth) }); return t; })()]),
+      (() => {
+        const ds = dungeonList(base, H);
+        const open = ds.filter((d) => d.open);
+        const cur = ds.find((d) => d.id === (L.dungeon || 'honko')) ?? ds[0];
+        return h('div.prow', {}, [h('span', { text: '行き先' }), h('div.chips', {}, [
+          ...open.map((d) => h(`button.chip${cur.id === d.id ? '.on' : ''}`, { type: 'button', onclick: () => { L.dungeon = d.id === 'honko' ? null : d.id; L.warp = null; ctx.save(); render(); } }, [d.name])),
+          h('button.chip', { type: 'button', onclick: () => dungeonSheet(ds) }, [`穴 ${open.length}／${ds.length}`]),
+        ]), cur.cats?.length ? h('span.q', { text: `よく出る：${cur.cats.join('・')}` }) : null]);
+      })(),
       warpChoices(base, H).length > 1 ? h('div.prow', {}, [h('span', { text: '入口（ワープ）' }),
-        h('div.chips', {}, warpChoices(base, H).map((f) => h(`button.chip${(L.warp || 1) === f ? '.on' : ''}`, { type: 'button', onclick: () => { L.warp = f === 1 ? null : f; ctx.save(); render(); } }, [`B${f}`])))]) : null,
-      L.warp ? h('p.q', { text: `B${L.warp}から（上の階の拾い物と宿銭は無し）` }) : null,
+        h('div.chips', {}, warpChoices(base, H).map((f) => h(`button.chip${(L.warp || 1) === f ? '.on' : ''}`, { type: 'button', onclick: () => { L.warp = f === 1 ? null : f; ctx.save(); render(); } }, [floorName(base.content, L.dungeon || 'honko', f)])))]) : null,
+      L.warp ? h('p.q', { text: `${floorName(base.content, L.dungeon || 'honko', L.warp)}から（上の階の拾い物と宿銭は無し）` }) : null,
       h('div.pgrid', {}, [
         h('button.btn', { type: 'button', onclick: () => ctx.go.stash() }, [`デッキ ${info.deck.length}枚`]),
         h('button.btn', { type: 'button', onclick: () => multi('連れていく常連客', 'seats', notDeck.filter((x) => x.type === 'regular'), info.carry.seats) }, [`常連客 ${info.seats.length}/${info.carry.seats}`]),
@@ -566,6 +585,7 @@ export function resultScreen(ctx, rep) {
       ...list('実績', rep.unlocked.filter((u) => u.type === 'achievement').map((u) => `「${u.name}」${u.zeni ? `（宿銭＋${u.zeni}）` : ''}`)),
       rep.depthUp ? h('p.ok', { text: `深度${rep.depthUp}が開いた` }) : null,
       rep.weekly ? h('p.ok', { text: `週替わり ${rep.weekly.key}：B${rep.weekly.deepest}${rep.weeklyBest ? '（今週の最高を更新）' : `（今週の最高 B${rep.weekly.best}）`}` }) : null,
+      ...(rep.unlocked || []).map((n) => h('p.ok', { text: `鍵が合った。「${n}」へ行けるようになった` })),
       rep.stones ? h('p.ok', { text: `底の石を${rep.stones}つ持ち帰った（内装の最高の段に使う）` }) : null,
       rep.rumor ? h('p.ok', { text: `噂を聞いた：「${base.content.cards[rep.rumor.card]?.name ?? '？'}」には相方がいるらしい（掲示板の「噂」）` }) : null,
       rep.shibariReward ? h('p.ok', { text: `縛り「${rep.shibariReward.name}」初の脱出：${rep.shibariReward.what}` }) : null,

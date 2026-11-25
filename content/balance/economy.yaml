@@ -73,6 +73,7 @@ inn:
   care: [{ zeni: 300, souvenirs: 2 }, { zeni: 1500, souvenirs: 5 }]   # 客間の世話：常連客の効果の量を1段（アンコモン→レア相当）上げる。お土産は安いものから使う
   exchange: { give: 3, never: [sv_sokonoishi] }   # 物置の両替：お土産 give 個 → 好きなお土産1つ（never は両替に使えない・もらえない）
   rumors: { max: 8 }
+  dungeon: { catBias: 6 }   # テーマの穴：その穴のカテゴリの札が出る重み（倍）
   weekly: { curses: 2 }   # 週替わりの挑戦：最初から掛かる底の呪いの数   # 噂（まだ分かっていないコンボの札を1枚教える）。帰るたび1つ、最大8
   combos: { fromLevel: 2, priceMul: 1.5 }   # 帳場のコンボ帳（Lv2〜）：知っているコンボの札をひとそろい。帳場で売る段の札だけ
   decks: { fromLevel: 2, size: 15, priceMul: 1.1, grades: [並, 上] }   # 構築済みデッキ（帳場Lv2〜）：1カテゴリ中心。並・上だけ

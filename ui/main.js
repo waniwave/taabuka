@@ -58,7 +58,7 @@ function ambience(where, D = null) {
   const app2 = document.getElementById('app');
   const pst = D ? (D.presence >= 12 ? 3 : D.presence >= 8 ? 2 : D.presence >= 4 ? 1 : 0) : 0;
   vignette.className = pst ? `p${pst}` : '';
-  const L = D ? layerAt(base.content, D.floor) : null;
+  const L = D ? layerAt(base.content, D.floor, D.dungeon) : null;
   const no = L ? layerNo(base.content, L) : 0;
   app2.classList.toggle('deep1', no === 2);
   app2.classList.toggle('deep2', no >= 3);
