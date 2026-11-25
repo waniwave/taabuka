@@ -1,6 +1,7 @@
 // 潜行の画面：階（襖の列3つ）・追跡者・報酬・商い・湯・謎・非常口・踊り場・脱出／未帰還（仕様書 第4章・第10章）
 // 状態 D は engine/dive.js が持つ。画面は D を描いて、dive.js の関数を呼ぶだけ。戦闘は battle 画面に任せる。
 
+import { applyTheme } from '../theme.js';
 import { thingEl as sharedThing, pickThing } from '../things.js';
 import { h, tip, toast, pick, sheet, holdButton, esc } from '../dom.js';
 import { GRADE_COLOR, catGlyph, catColor, tierLabel, kwLines, bindText, rarOfCard, floorName } from '../labels.js';
@@ -36,7 +37,8 @@ export function diveScreen(o) {
   function render() {
     const L = layerAt(content, D.floor, D.dungeon);
     root.style.setProperty('--lbg', L?.palette?.bg ?? 'var(--paper)');
-    root.replaceChildren(...[renderTop(), renderPresence(), renderCurses(), h('main.dv', {}, [renderBody()]), renderFoot()].filter(Boolean));
+    applyTheme(root, content, D.dungeon, D.floor);
+    root.replaceChildren(...[renderTop(), renderPresence(), renderCurses(), h('main.dv', {}, [renderBody()]), renderFoot(), h('div.themefx')].filter(Boolean));
     o.onRender?.(D);
     if (D.phase === 'reward' && !revealed.has(D.reward)) reveal();
   }

@@ -26,6 +26,7 @@ import { playSpell, playCombo } from '../fx/combo.js';
 import { playMood } from '../fx/silly.js';
 import { catBurst, typeFx } from '../fx/catfx.js';
 import { premium } from '../premium.js';
+import { applyTheme } from '../theme.js';
 import { setBgmMood } from '../audio/audio.js';
 import { matchCombos } from '../../engine/combo.js';
 import { SE, buzz } from '../audio/audio.js';
@@ -52,7 +53,8 @@ export function battleScreen(o) {
     refs = { cards: new Map(), foes: new Map(), slots: new Map(), seats: new Map() };
     guardNow = B.guard || 0; hpNow = B.hp; counterNow = B.counterS || 0;
     if (B.enemies[st.target]?.dead || st.target < 0) st.target = B.enemies.findIndex((e) => !e.dead);
-    root.replaceChildren(renderTop(), renderBanzuke(), renderFoes(), renderSeats(), renderInfo(), renderCalc(), renderHand(), renderOps(), h('div.moodfx'));
+    applyTheme(root, content, B.dungeon, B.floor, { boss: B.enemies.some((e) => !e.dead && (e.kind === '層主' || e.kind === '底の主')) });
+    root.replaceChildren(renderTop(), renderBanzuke(), renderFoes(), renderSeats(), renderInfo(), renderCalc(), renderHand(), renderOps(), h('div.moodfx'), h('div.themefx'));
     updateCalc();
     renderSides();
   }
