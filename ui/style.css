@@ -901,3 +901,29 @@ button { font: inherit; color: inherit; }
 .scr:is([data-dg="yatai"], [data-dg="kousha"], [data-dg="gesen"], [data-dg="koujou"], [data-dg="urayama"], [data-dg="yaneura"]) .foe.tgt { background: color-mix(in srgb, var(--acc) 14%, transparent); }
 .btn.evc.special { border-color: var(--acc2); border-width: 2px; background: color-mix(in srgb, var(--acc2) 12%, var(--paper)); }
 .btn.evc .evwho { font-size: 11px; font-weight: 700; color: #fff; background: var(--acc2); border-radius: 8px; padding: 0 7px; line-height: 17px; }
+
+/* ───────── 宿の下の帯（蔵・掲示板・図鑑・設定＋潜る） ───────── */
+.innbar { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.innnav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; border-top: 1.5px solid var(--line); padding-top: 6px; }
+.innnav .nb { min-height: var(--tap); border: none; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; border-radius: 8px; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.innnav .nb:active { background: color-mix(in srgb, var(--acc2) 12%, transparent); }
+.innnav .nb b { font-family: var(--mincho); font-size: 16px; }
+.innnav .nb small { font-size: 11px; color: var(--quiet); }
+.innnav .nb.warn small { color: #fff; background: var(--bad); border-radius: 6px; padding: 0 4px; }
+.btn.main.dive { min-height: 56px; flex-direction: column; gap: 0; border-radius: 12px; }
+.btn.main.dive b { font-family: var(--mincho); font-size: 22px; letter-spacing: .3em; padding-left: .3em; }
+.btn.main.dive small { font-size: 11px; opacity: .85; }
+/* 潜行準備：持ち込み／素泊まり */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+.segb { min-height: 52px; border: none; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; color: var(--quiet); }
+.segb + .segb { border-left: 1.5px solid var(--line); }
+.segb b { font-family: var(--mincho); font-size: 17px; }
+.segb small { font-size: 11px; }
+.segb.on { background: color-mix(in srgb, var(--acc) 14%, var(--paper)); color: var(--ink); box-shadow: inset 0 -3px 0 var(--acc); }
+.segb:disabled { opacity: .45; cursor: default; }
+.lightinfo { display: flex; flex-direction: column; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.lightinfo .li { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; background: #fbf7ee; color: #2a2520; }
+.lightinfo .li + .li { border-top: 1px solid var(--line); }
+.lightinfo .li span { font-size: 13px; color: #6e6455; }
+.lightinfo .li b { font-family: var(--mincho); font-size: 17px; }
+.prep .grow { flex: 1 1 auto; }
