@@ -3,7 +3,7 @@ dungeon: kousha
 name: 理科室の奥
 floors: [4, 6]
 line: 旧校舎・理科室の奥
-palette: {bg: '#20242a', ink: '#e6e2d6'}
+palette: {bg: '#e9ebe6', ink: '#2a2520'}
 doors: {戦い: 45, 精鋭: 12, 宝: 10, 商い: 10, 湯: 10, 謎: 10}
 groups:
 - [en_shinja]

@@ -3,7 +3,7 @@ dungeon: yaneura
 name: 梁の上
 floors: [4, 6]
 line: 床上・梁の上
-palette: {bg: '#2a1a10', ink: '#f6e8c6'}
+palette: {bg: '#f3e4cf', ink: '#2a2520'}
 doors: {戦い: 44, 精鋭: 15, 宝: 11, 商い: 10, 湯: 9, 謎: 10}
 groups:
 - [en_zako]

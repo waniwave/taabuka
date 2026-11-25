@@ -3,7 +3,7 @@ dungeon: kakolog
 name: 圧縮の間
 floors: [4, 6]
 line: 過去ログ倉庫・圧縮の間
-palette: {bg: '#1a1915', ink: '#e8e2cc'}
+palette: {bg: '#efe9d6', ink: '#2a2520'}
 doors: {戦い: 44, 精鋭: 14, 宝: 11, 商い: 10, 湯: 9, 謎: 10}
 groups:
 - [en_aboon]

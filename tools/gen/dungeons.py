@@ -6,6 +6,7 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..', 'content')
 def L(i):
     return yaml.safe_load(open(os.path.join(ROOT, 'layers', f'layer{i}.yaml')))
 HONKO = {i: L(i) for i in range(1, 6)}
+TINT = {'yatai': '#f4e7d2', 'kousha': '#e9ebe6', 'yukemuri': '#e3eef0', 'gesen': '#ece6f4', 'koujou': '#e6e8ea', 'kakolog': '#efe9d6', 'urayama': '#e7efdf', 'yaneura': '#f3e4cf'}
 CURSES = yaml.safe_load(open(os.path.join(ROOT, 'layers', 'beyond.yaml')))['curses']
 
 # id, 名前, カテゴリ, 開け方, 強さのずれ（階）, レアリティのずれ（層）, 本坑の敵の層（浅い層1〜3に使う）, 色, 一言, 層の名前3つ, 層主（新しい敵）, 専用お土産
@@ -64,7 +65,7 @@ def layer_doc(dg, k, name, base_layer, last):
     h = HONKO[base_layer]
     lo = 1 + 3 * k
     d = dict(id=f"dg_{dg['id']}_{k+1}", dungeon=dg['id'], name=name, floors=[lo, lo + 2], line=dg['line'] if k == 0 else f"{dg['name']}・{name}",
-             palette=dict(bg=dg['bg'], ink=dg['ink']), doors=h['doors'], groups=h['groups'], elites=h['elites'],
+             palette=dict(bg=TINT[dg['id']], ink='#2a2520'), doors=h['doors'], groups=h['groups'], elites=h['elites'],
              bosses=[dg['boss']['id']] if last else h['bosses'], warden=h['warden'], stalker=h['stalker'], quirk=h.get('quirk'))
     return d
 

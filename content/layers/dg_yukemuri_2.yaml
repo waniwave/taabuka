@@ -3,7 +3,7 @@ dungeon: yukemuri
 name: 露天の崖
 floors: [4, 6]
 line: 湯けむり坑・露天の崖
-palette: {bg: '#1d2a2c', ink: '#e4eff0'}
+palette: {bg: '#e3eef0', ink: '#2a2520'}
 doors: {戦い: 45, 精鋭: 14, 宝: 10, 商い: 10, 湯: 9, 謎: 10}
 groups:
 - [en_ronpa]

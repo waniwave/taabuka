@@ -3,7 +3,7 @@ dungeon: kousha
 name: 昇降口
 floors: [1, 3]
 line: 誰もいない廊下に、チャイムだけが鳴る。
-palette: {bg: '#20242a', ink: '#e6e2d6'}
+palette: {bg: '#e9ebe6', ink: '#2a2520'}
 doors: {戦い: 45, 精鋭: 12, 宝: 10, 商い: 10, 湯: 10, 謎: 10}
 groups:
 - [en_shinja]

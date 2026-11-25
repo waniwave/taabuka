@@ -3,7 +3,7 @@ dungeon: yukemuri
 name: 脱衣所
 floors: [1, 3]
 line: どこまでも湯気。どこかで猿が湯に浸かっている。
-palette: {bg: '#1d2a2c', ink: '#e4eff0'}
+palette: {bg: '#e3eef0', ink: '#2a2520'}
 doors: {戦い: 45, 精鋭: 12, 宝: 10, 商い: 10, 湯: 10, 謎: 10}
 groups:
 - [en_shinja]

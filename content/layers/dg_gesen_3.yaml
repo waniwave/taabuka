@@ -3,7 +3,7 @@ dungeon: gesen
 name: 店長の休憩室
 floors: [7, 9]
 line: ゲーセン跡・店長の休憩室
-palette: {bg: '#16121f', ink: '#f0e4ff'}
+palette: {bg: '#ece6f4', ink: '#2a2520'}
 doors: {戦い: 44, 精鋭: 14, 宝: 11, 商い: 10, 湯: 9, 謎: 10}
 groups:
 - [en_aboon]

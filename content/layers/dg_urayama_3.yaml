@@ -3,7 +3,7 @@ dungeon: urayama
 name: 御神木の根
 floors: [7, 9]
 line: 神社の裏山・御神木の根
-palette: {bg: '#1a2316', ink: '#e8f0dc'}
+palette: {bg: '#e7efdf', ink: '#2a2520'}
 doors: {戦い: 44, 精鋭: 15, 宝: 11, 商い: 10, 湯: 9, 謎: 10}
 groups:
 - [en_zako]

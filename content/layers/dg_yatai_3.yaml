@@ -3,7 +3,7 @@ dungeon: yatai
 name: 屋台の終点
 floors: [7, 9]
 line: 屋台通り・屋台の終点
-palette: {bg: '#2a1d14', ink: '#f3e3c8'}
+palette: {bg: '#f4e7d2', ink: '#2a2520'}
 doors: {戦い: 45, 精鋭: 12, 宝: 10, 商い: 10, 湯: 10, 謎: 10}
 groups:
 - [en_shinja]

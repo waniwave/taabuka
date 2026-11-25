@@ -531,8 +531,9 @@ export function prepScreen(ctx) {
         return h('div.prow', {}, [h('span', { text: '行き先' }), h('div.chips', {}, [
           ...open.map((d) => h(`button.chip${cur.id === d.id ? '.on' : ''}`, { type: 'button', onclick: () => { L.dungeon = d.id === 'honko' ? null : d.id; L.warp = null; ctx.save(); render(); } }, [d.name])),
           h('button.chip', { type: 'button', onclick: () => dungeonSheet(ds) }, [`穴 ${open.length}／${ds.length}`]),
-        ]), cur.cats?.length ? h('span.q', { text: `よく出る：${cur.cats.join('・')}` }) : null]);
+        ])]);
       })(),
+      (() => { const cur = dungeonList(base, H).find((d) => d.id === (L.dungeon || 'honko')); return cur?.cats?.length ? h('p.q', { text: `よく出る：${cur.cats.join('・')}` }) : null; })(),
       warpChoices(base, H).length > 1 ? h('div.prow', {}, [h('span', { text: '入口（ワープ）' }),
         h('div.chips', {}, warpChoices(base, H).map((f) => h(`button.chip${(L.warp || 1) === f ? '.on' : ''}`, { type: 'button', onclick: () => { L.warp = f === 1 ? null : f; ctx.save(); render(); } }, [floorName(base.content, L.dungeon || 'honko', f)])))]) : null,
       L.warp ? h('p.q', { text: `${floorName(base.content, L.dungeon || 'honko', L.warp)}から（上の階の拾い物と宿銭は無し）` }) : null,
