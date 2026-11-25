@@ -682,7 +682,7 @@ export function settingsScreen(ctx) {
     put(root, 
       top('設定', H, () => ctx.go.inn()),
       h('main.ibody', {}, [
-        row('演出の強さ', chipsOf('fx', [['控えめ', '控えめ'], ['標準', '標準'], ['激しい', '激しい']])),
+        row('演出の量', chipsOf('fx', [['控えめ', '控えめ'], ['標準', '標準'], ['激しい', '激しい']])),
         row('画面揺れ', onoff('shake')),
         row('点滅の軽減', onoff('noFlash')),
         row('振動', onoff('vibrate')),

@@ -23,6 +23,7 @@ const claimText = (e, v) => (e?.hideClaim ? '？？？' : format(v));
 import { playShow, playStage, playKetagoe, stageOf, rollNumber } from '../fx/shows.js';
 import { playSpell, playCombo } from '../fx/combo.js';
 import { playMood } from '../fx/silly.js';
+import { catBurst, typeFx } from '../fx/catfx.js';
 import { setBgmMood } from '../audio/audio.js';
 import { matchCombos } from '../../engine/combo.js';
 import { SE, buzz } from '../audio/audio.js';
@@ -449,6 +450,8 @@ export function battleScreen(o) {
         embers(r.left - L.left + r.width / 2, r.top - L.top + r.height / 2, 18, r.width * 0.8);
       }
     };
+    const catsOfSrc = (src) => (src?.kind === 'card' && src.uid ? ([...B.inPlay, ...B.hand, ...B.discard, ...B.draw, ...B.exhaust].find((c) => c.uid === src.uid)?.cat || content.cards[src.id]?.cat || []) : []);
+    const ringIx = (t) => balance.tiers.ring.indexOf(String(t));
     const srcEl = (src) => {
       if (!src) return refs.calc;
       if (src.kind === 'card' && src.uid) return refs.cards.get(src.uid) ?? refs.calc;
@@ -496,7 +499,8 @@ export function battleScreen(o) {
               } }); break;
               case 'S': T.push({ ms: s.src?.kind === 'card' ? MS.card : MS.note, run: () => {
                 const from = srcEl(s.src);
-                if (s.src?.kind === 'card') queue.bounce(from);
+                if (s.src?.kind === 'card') { queue.bounce(from); catBurst(X(), from, catsOfSrc(s.src)); }
+                typeFx(X(), from, 'S', 2);
                 queue.pop(`+${format(s.add)}`, from, refs.calc, 's');
                 SE.score(pitch++);
                 calcSet(s.S, s.M); burn(s.S, s.M);
@@ -505,7 +509,8 @@ export function battleScreen(o) {
                 const from = srcEl(s.src);
                 if (s.src?.kind === 'banzuke') queue.glow(from);
                 else if (s.src?.kind === 'regular') queue.shake(from, 3, MS.regular);
-                else if (s.src?.kind === 'card') queue.bounce(from);
+                else if (s.src?.kind === 'card') { queue.bounce(from); catBurst(X(), from, catsOfSrc(s.src)); }
+                typeFx(X(), from, 'M', 3);
                 queue.pop(`${s.add.isNeg() ? '' : '+'}${fmtMul(s.add)}`, from, refs.calc, 'm');
                 SE.mult(pitch++);
                 calcSet(s.S, s.M); burn(s.S, s.M);
@@ -519,6 +524,7 @@ export function battleScreen(o) {
                 }
                 if (s.src?.kind === 'regular') queue.shake(from, 4, MS.regular);
                 queue.pop(`×${fmtMul(s.mul)}`, from, refs.calc, 'x');
+                typeFx(X(), from, 'x', 5); if (s.src?.kind === 'card') catBurst(X(), from, catsOfSrc(s.src));
                 queue.slam(refs.calc);
                 SE.taiko();
                 if (s.src?.kind === 'regular') buzz(20);
@@ -554,7 +560,7 @@ export function battleScreen(o) {
         } });
           if (pendingStage && !entries.slice(entries.indexOf(e) + 1).some((x) => x.t === 'damage')) flushStage();
           break;
-        case 'guard': T.push({ ms: MS.note, run: () => { setGuard(e.guard); queue.pop(`受け+${e.add}`, refs.guard, null, 's'); } }); break;
+        case 'guard': T.push({ ms: MS.note, run: () => { setGuard(e.guard); queue.pop(`受け+${e.add}`, refs.guard, null, 's'); typeFx(X(), refs.guard, 'guard', 3); } }); break;
         case 'broken': T.push({ ms: MS.note, run: () => queue.pop(`${e.card} が割れた`, refs.calc, null, 'note') }); break;
         case 'zeni': T.push({ ms: MS.note, run: () => { queue.pop(`宿銭+${e.add}`, refs.zeni, null, 'note'); } }); break;
         case 'overkill': if (e.level) T.push({ ms: MS.banner, run: () => queue.banner(e.level, 'big') }); break;
@@ -577,13 +583,14 @@ export function battleScreen(o) {
         case 'stun': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); if (f) queue.pop(`動けない ${e.turns}`, f.el, null, 'note'); } }); break;
         case 'banzuke': T.push({ ms: MS.banzuke * 2, run: () => {
           queue.glow(refs.slots.get(String(e.to)));
+          typeFx(X(), refs.slots.get(String(e.to)), ringIx(e.to) < ringIx(e.from) ? 'up' : 'down', 3);
           queue.pop(`${e.cat} ${slotLabel(e.from)}→${slotLabel(e.to)}`, refs.slots.get(String(e.from)) ?? refs.calc, refs.slots.get(String(e.to)), 'note');
         } }); break;
         case 'mod': T.push({ ms: MS.note, run: () => queue.pop(`${{ plays: '出し', discards: '流し', handSize: '手札上限' }[e.key]}${e.delta > 0 ? '+' : ''}${e.delta}`, refs.calc, null, 'note') }); break;
         case 'level': T.push({ ms: MS.note, run: () => queue.pop(`${e.hand} Lv${e.level}`, refs.calc, null, 'note') }); break;
         case 'spawn': T.push({ ms: MS.note, run: () => queue.pop(`${e.card}が手札に`, refs.calc, null, 'note') }); break;
         case 'faceDown': T.push({ ms: MS.note, run: () => queue.pop(`${e.n}枚が裏向きに`, refs.calc, null, 'note') }); break;
-        case 'hp': T.push({ ms: MS.note, run: () => { setHp(e.hp); queue.pop(`${e.add > 0 ? '+' : ''}${e.add}`, refs.hp, null, e.add < 0 ? 'dmg big' : 'heal'); if (e.add < 0) { root.classList.remove('hurt'); void root.offsetWidth; root.classList.add('hurt'); } } }); break;
+        case 'hp': T.push({ ms: MS.note, run: () => { setHp(e.hp); typeFx(X(), refs.hp, e.add < 0 ? 'hurt' : 'heal', 4); queue.pop(`${e.add > 0 ? '+' : ''}${e.add}`, refs.hp, null, e.add < 0 ? 'dmg big' : 'heal'); if (e.add < 0) { root.classList.remove('hurt'); void root.offsetWidth; root.classList.add('hurt'); } } }); break;
         case 'useItem': T.push({ ms: MS.note * 1.5, run: () => queue.banner(e.name, 'small', 700) }); break;
         case 'note': T.push({ ms: MS.note, run: () => queue.pop(e.what, refs.calc, null, 'note') }); break;
         case 'mood': { let ms = 0; T.push({ get ms() { return ms; }, run: () => { const ml = e.id ? (base.content.flavor?.moodTalk?.[e.id] || []) : []; ms = playMood(X(), e.id, e.id ? balance.moods?.[e.id] : null, ml.length ? ml[Math.floor(Math.random() * ml.length)] : ''); render(); } }); break; }
@@ -604,7 +611,7 @@ export function battleScreen(o) {
           queue.shake(app, 6, 500); try { SE.taiko(); } catch { /* 音なし */ }
           queue.banner(`${e.name} 降参！（${e.how}）`, 'big', 1300);
         } }); break;
-        case 'yp': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); const o = foeOf(e.enemy); if (f?.yd && o) { f.yd.textContent = yieldText(env, o)?.short || ''; queue.pop(`${e.how}+${e.add}`, f.el, null, 'note'); } } }); break;
+        case 'yp': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); const o = foeOf(e.enemy); if (f?.yd && o) { f.yd.textContent = yieldText(env, o)?.short || ''; queue.pop(`${e.how}+${e.add}`, f.el, null, 'note'); typeFx(X(), f.el, 'yield', 3); } } }); break;
         case 'intent': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); if (f) queue.pop(`次は${e.act}`, f.el, null, 'note'); } }); break;
         case 'presence': T.push({ ms: MS.note, run: () => queue.pop(`気配+${e.add}`, refs.calc, null, 'note') }); break;
         case 'error': T.push({ ms: MS.note, run: () => { console.warn('[記録]', e.hook, e.message); queue.pop('（特注の不具合）', refs.calc, null, 'note'); } }); break;

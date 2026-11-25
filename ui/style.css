@@ -699,3 +699,5 @@ button { font: inherit; color: inherit; }
 .ov.okami.moodtalk b { font-size: 17px; line-height: 1.35; white-space: normal; color: #1b1612; }
 @media (prefers-reduced-motion: reduce) { .battle .moodfx, .battle[data-mood] section.hand .card, .battle[data-mood] section.foes, .battle[data-mood] section.foes .foe, .battle[data-mood] .art { animation: none !important; } }
 .foe .nm small.ep { display: block; font-size: 10px; line-height: 11px; color: #b8432c; font-weight: 700; }
+.ov.cfx { position: absolute; z-index: 31; pointer-events: none; font-weight: 900; text-shadow: 0 1px 0 #fff8, 1px 1px 0 #1b161255; transform-origin: center; margin: -10px 0 0 -10px; white-space: nowrap; }
+.ov.cfx-ring { position: absolute; z-index: 30; pointer-events: none; width: 70px; height: 70px; border-radius: 50%; border: 4px solid; }
