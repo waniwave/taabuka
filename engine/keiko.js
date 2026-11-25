@@ -36,7 +36,7 @@ export function finishDummy(base, H, B) {
 export function shihanInfo(base, H) {
   const k = K(base).shihan;
   const dan = (H.records.dan ?? 0) + 1;
-  const claim = Big.from(k.claim).mul(Big.from(k.growth).pow(dan - 1)).round();
+  const claim = Big.from(k.claim).mul(Math.pow(k.growth, Math.min(dan - 1, 120))).round();
   return { dan, claim, turns: k.turns, reward: k.zeni * dan, max: dan > k.max, name: `師範（${dan}段）` };
 }
 export function shihanBattle(base, H, deck, guest) {

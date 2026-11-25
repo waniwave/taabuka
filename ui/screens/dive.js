@@ -140,7 +140,7 @@ export function diveScreen(o) {
     const el = h(`button.door${d.side ? '.side' : ''}${active ? '.act' : ''}${visited ? '.vis' : ''}${d.kind === '層主' ? '.boss' : ''}`, {
       type: 'button', disabled: !active, dataset: { room: d.room, kind: hidden ? '？' : d.kind },
       style: d.glow ? { '--glow': GRADE_COLOR[d.glow] } : {},
-      onclick: () => { SE.fusuma(); const n = presenceStage(D.presence + 1); if (n) setTimeout(() => footsteps(n), 300); redo(() => enterDoor(base, D, d.room)); },
+      onclick: () => { SE.fusuma(); const n = presenceStage(D.presence + 1); if (n) setTimeout(() => footsteps(n), 300); const ls = content.flavor?.doors?.[d.kind]; if (ls?.length) toast(ls[Math.floor(Math.random() * ls.length)]); redo(() => enterDoor(base, D, d.room)); },
     }, [h('span.g', { text: g }), h('span.k', { text: hidden ? '？' : d.kind })]);
     if (d.glow) el.classList.add('glow');
     tip(el, () => `<b>${hidden ? '？' : esc(d.kind)}</b><br>${esc(d.kind === '層主' && !hidden ? `${content.enemies[d.enemies?.[0]]?.name ?? ''}` : t)}${d.kind === '層主' && !hidden && bindText({ content }, d.enemies?.[0]) ? `<br><span class="q">縛り：${esc(bindText({ content }, d.enemies[0]))}</span>` : ''}${d.glow ? '<br><span class="q">うっすら光っている</span>' : ''}`);

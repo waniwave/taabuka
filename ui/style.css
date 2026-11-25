@@ -644,3 +644,12 @@ button { font: inherit; color: inherit; }
 .talk .tl.okami { background: #f7e3dc; border-color: var(--acc); }
 .talk .tl b { font-size: 12px; color: var(--quiet); }
 .talk .tl span { font-size: 16px; line-height: 1.45; }
+.foe .say { position: absolute; left: 50%; bottom: calc(100% - 14px); transform: translateX(-50%); z-index: 20; width: max-content; max-width: 170px; padding: 4px 8px; border-radius: 10px; background: #fff; border: 1.5px solid #1b1612; font-size: 13px; line-height: 1.35; font-weight: 700; color: #1b1612; box-shadow: 2px 2px 0 #1b161244; animation: sayin .25s ease-out; pointer-events: none; }
+.foe .say::after { content: ''; position: absolute; left: 50%; top: 100%; border: 6px solid transparent; border-top-color: #1b1612; transform: translateX(-50%); }
+@keyframes sayin { from { opacity: 0; transform: translate(-50%, 6px) scale(.8); } }
+.foe { position: relative; }
+.innart .okamisay { position: absolute; left: 8px; top: 6px; max-width: 70%; padding: 3px 9px; border-radius: 10px 10px 10px 2px; background: #fbf7eee8; color: #1b1612; font-size: 13px; font-weight: 700; text-align: left; line-height: 1.35; }
+.thread { display: flex; flex-direction: column; gap: 6px; }
+.thread .post { padding: 4px 2px; border-bottom: 1px dashed var(--line); }
+.thread .ph { font-size: 12px; color: #3a7a3a; }
+.thread .pb { font-size: 15px; line-height: 1.45; }

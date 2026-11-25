@@ -323,6 +323,37 @@ export function buyDeck(base, H, cat, asDeck = true) {
   return got;
 }
 
+// ───────── 掲示板のスレ：潜行のあと、住民が勝手に書き込む（content/flavor.yaml thread） ─────────
+const POSTERS = ['名無しさん', '名無しさん', '名無しさん', 'ROM専', '実況民', 'まとめ民', '古参', '新参', '煽り屋', 'ター信者'];
+export function postThread(base, H, D, rep) {
+  const T = base.content.flavor?.thread;
+  if (!T) return [];
+  const rng = Rng.child(String(H.seed), 'thread', H.records.dives);
+  const C = base.content;
+  const kinds = [];
+  if (H.records.dives <= 1) kinds.push('first');
+  kinds.push(D.result?.outcome === 'escaped' ? 'escaped' : 'died');
+  if ((D.stats?.deepest ?? 0) >= 17) kinds.push('deep');
+  const cards = (D.deck || []).concat(D.pouch || []).filter((x) => C.cards[x.id]);
+  if (cards.some((x) => C.sets[C.cards[x.id]?.set]?.joke)) kinds.push('joke');
+  kinds.push('any');
+  const fill = (t) => t
+    .replace('{floor}', D.result?.floor ?? D.floor).replace('{guest}', C.guests[D.guest]?.name ?? '宿')
+    .replace('{card}', cards.length ? C.cards[rng.pick(cards).id].name : 'ハーム').replace('{zeni}', rep.zeni ?? 0)
+    .replace('{enemy}', C.enemies[D.result?.by]?.name ?? '何か').replace('{n}', D.curses?.length ?? 0);
+  const posts = [];
+  for (const k of kinds) {
+    const list = T[k] || [];
+    if (!list.length) continue;
+    const n = k === 'any' ? 1 : (k === kinds[0] || k === 'joke') ? 2 : 1;
+    for (let i = 0; i < n; i++) posts.push(fill(rng.pick(list)));
+  }
+  H.thread ||= [];
+  for (const p of [...new Set(posts)]) { H.threadNo = (H.threadNo || 0) + 1; H.thread.unshift({ no: H.threadNo, who: rng.pick(POSTERS), text: p }); }
+  H.thread = H.thread.slice(0, 40);
+  return posts;
+}
+
 // ───────── 客間の世話：お土産と宿銭で常連客の効果の量を1段上げる（レアリティの表の量を使う） ─────────
 export function careInfo(base, H, uidX) {
   const x = H.stash.find((y) => y.uid === uidX && y.type === 'regular');
@@ -977,6 +1008,7 @@ export function finishDive(base, H, D) {
     rep.stones = n;
   }
   rep.rumor = addRumor(base, H);
+  rep.posts = postThread(base, H, D, rep);
   for (let i = 0; i < decorState(base, H).perks.rumor; i++) addRumor(base, H);
   return rep;
 }
