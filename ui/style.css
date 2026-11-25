@@ -899,3 +899,5 @@ button { font: inherit; color: inherit; }
 /* 暗い地では、論客の絵を紙の丸に乗せる */
 .scr:is([data-dg="yatai"], [data-dg="kousha"], [data-dg="gesen"], [data-dg="koujou"], [data-dg="urayama"], [data-dg="yaneura"]) .foe .art svg { background: radial-gradient(circle closest-side, #efe6d2 0 88%, transparent 92%); border-radius: 50%; }
 .scr:is([data-dg="yatai"], [data-dg="kousha"], [data-dg="gesen"], [data-dg="koujou"], [data-dg="urayama"], [data-dg="yaneura"]) .foe.tgt { background: color-mix(in srgb, var(--acc) 14%, transparent); }
+.btn.evc.special { border-color: var(--acc2); border-width: 2px; background: color-mix(in srgb, var(--acc2) 12%, var(--paper)); }
+.btn.evc .evwho { font-size: 11px; font-weight: 700; color: #fff; background: var(--acc2); border-radius: 8px; padding: 0 7px; line-height: 17px; }

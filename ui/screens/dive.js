@@ -314,12 +314,12 @@ export function diveScreen(o) {
     const kids = [h('h2', { text: ev.title }), h('p.ev', { text: ev.text })];
     if (D.event.choice == null) {
       const ch = eventChoices(base, D);
-      kids.push(h('div.col', {}, ch.map((c) => { const hint = doHint(ev.choices[c.i]); return h('button.btn.evc', { type: 'button', disabled: !c.ok, onclick: () => redo(() => chooseEvent(base, D, c.i)) }, [h('span', { text: c.label }), hint ? h('small.evh', { text: hint }) : null]); })));
+      kids.push(h('div.col', {}, ch.map((c) => { const hint = doHint(ev.choices[c.i]); return h(`button.btn.evc${c.who ? '.special' : ''}`, { type: 'button', disabled: !c.ok, onclick: () => redo(() => chooseEvent(base, D, c.i)) }, [c.who ? h('span.evwho', { text: c.who }) : null, h('span', { text: c.label }), hint ? h('small.evh', { text: hint }) : null]); })));
     } else {
       const fx = D.event.effects || [];
       kids.push(
         h('p.ev.res', { text: D.event.result }),
-        h('div.evfx', {}, fx.length ? fx.map((f) => h(`div.evf.${f.good ? 'good' : 'bad'}`, { text: f.text })) : [h('div.evf.none', { text: '何も起きなかった（たぶん）' })]),
+        h('div.evfx', {}, fx.length ? fx.map((f) => h(`div.evf.${f.neutral ? 'none' : f.good ? 'good' : 'bad'}`, { text: f.text })) : [h('div.evf.none', { text: '何も起きなかった（たぶん）' })]),
         h('div.row', {}, [h('button.btn.main', { type: 'button', onclick: () => redo(() => leaveRoom(base, D)) }, ['進む'])]),
       );
     }
