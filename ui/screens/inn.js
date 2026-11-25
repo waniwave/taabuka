@@ -3,6 +3,7 @@
 
 import { encodeGhost, decodeGhost } from '../../engine/ghost.js';
 import { installButton, canOfferInstall } from '../install.js';
+import { shihanInfo } from '../../engine/keiko.js';
 import { innArt } from '../innart.js';
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
 import { thingEl, pickThing, thingTip } from '../things.js';
@@ -13,7 +14,7 @@ import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
   facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
-  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, exchangeSouvenir, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
+  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, exchangeSouvenir, careInfo, careRegular, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
 const FAC_TEXT = {
@@ -159,6 +160,13 @@ export function facilityScreen(ctx, id) {
     ];
   }
 
+  function talkSheet(t) {
+    const s = sheet(app, [
+      h('div.talk', {}, t.lines.map(([who, line]) => h(`div.tl${who === '女将' ? '.okami' : ''}`, {}, [h('b', { text: who }), h('span', { text: line })]))),
+      h('div.row', {}, [h('button.btn.main', { type: 'button', onclick: () => s.close() }, ['閉じる'])]),
+    ]);
+  }
+
   function bodyOf() {
     const f = facility(base, H, id);
     switch (id) {
@@ -223,8 +231,37 @@ export function facilityScreen(ctx, id) {
           ui.give.size === E.give ? h('div.chips.wrap', {}, targets.map((d) => h('button.chip', { type: 'button', onclick: () => act(() => { exchangeSouvenir(base, H, [...ui.give], d.id); ui.give.clear(); toast(`${d.name}に替えた`); }) }, [d.name]))) : null,
         ];
       }
-      case 'kyakuma':
-        return [h('p', { text: `潜行に連れていける常連客 ${f.seats}人` })];
+      case 'kyakuma': {
+        const regs = H.stash.filter((x) => x.type === 'regular');
+        const own = new Set([...H.codex.owned, ...regs.map((x) => x.id)]);
+        const talks = (base.content.flavor?.talk || []);
+        const open = talks.filter((t) => (t.with || []).some((r) => own.has(r)));
+        const read = new Set(H.talkRead || []);
+        return [
+          h('p', { text: `潜行に連れていける常連客 ${f.seats}人` }),
+          h('h3', { text: `雑談 ${open.length}／${talks.length}` }),
+          open.length ? h('div.mlist', {}, open.map((t) => h('button.talkrow', { type: 'button', onclick: () => { (H.talkRead ||= []).includes(t.id) || H.talkRead.push(t.id); ctx.save(); talkSheet(t); render(); } }, [
+            h('b', { text: [...new Set(t.lines.map((l) => l[0]))].join('・') }), h('span.q', { text: `「${t.lines[0][1]}」` }), read.has(t.id) ? null : h('span.new', { text: '新' }),
+          ]))) : h('p.q', { text: '常連客がいない' }),
+          h('h3', { text: '世話' }),
+          regs.length ? h('div.things.list', {}, regs.map((x) => {
+            const c = careInfo(base, H, x.uid);
+            return thingEl(base, x, { price: x.rar ? `世話 ${x.rar}` : null, action: c.max ? null : { label: `世話 ${c.cost.zeni}`, cls: c.ok ? 'in' : 'off', onclick: () => { if (!c.ok) { toast(`宿銭${c.cost.zeni}とお土産${c.cost.souvenirs}つが要る`); return; } act(() => { careRegular(base, H, x.uid); toast(`${nameOf(base, x)}の世話をした（効果の量が${c.next}相当に）`); }); } } });
+          })) : null,
+        ];
+      }
+      case 'keiko': {
+        const best = H.records.dummyBest;
+        const s = shihanInfo(base, H);
+        return [
+          h('h3', { text: '打ち込み台' }),
+          h('p', { text: best ? `自己ベスト ${format(best)}` : 'まだ打ち込んでいない' }),
+          h('button.btn', { type: 'button', onclick: () => ctx.go.keiko('dummy') }, [`木人に${base.balance.economy.keiko.dummy.turns}ターン打ち込む`]),
+          h('h3', { text: `師範　いま ${H.records.dan ?? 0}段` }),
+          s.max ? h('p.ok', { text: '免許皆伝' }) : h('p', { text: `${s.name}：主張 ${format(s.claim)}・${s.turns}ターン・勝つと宿銭＋${s.reward}` }),
+          s.max ? null : h('button.btn.main', { type: 'button', onclick: () => ctx.go.keiko('shihan') }, [`${s.dan}段に挑む`]),
+        ];
+      }
       case 'kamidana':
         return [
           h('p', { text: `戻り ${Math.round(f.returnRate * 100)}%・掛け金 売値の${Math.round(f.premium * 100)}%` }),

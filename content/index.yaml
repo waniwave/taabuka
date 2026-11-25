@@ -114,3 +114,4 @@ root:
   - affixes.yaml
   - combos.yaml
   - decor.yaml
+  - flavor.yaml

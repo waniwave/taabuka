@@ -231,6 +231,7 @@ export async function loadContent(io) {
     if (f === 'achievements.yaml') content.achievements = list;
     if (f === 'shibari.yaml') content.shibari = list;
     if (f === 'decor.yaml') content.decor = list;
+    if (f === 'flavor.yaml') content.flavor = list;
     if (f === 'combos.yaml') { content.combos = list.combos || []; content.comboShortsRaw = list.shorts || {}; }
     if (f === 'affixes.yaml') for (const d of list) putDef(content, 'affixes', d, `content/${f}`, add);
   }
@@ -238,6 +239,11 @@ export async function loadContent(io) {
   validateContent(content, add);
   compileContent(content, add);
   compileCombos(content, add);
+  // フレーバー（content/flavor.yaml）：参照の確かめ
+  const FL = content.flavor || {};
+  for (const t of FL.talk || []) for (const r of t.with || []) if (!content.regulars[r]) add('error', '参照', t.id, `雑談の常連客「${r}」が無い`);
+  for (const id of Object.keys(FL.enemy || {})) if (!content.enemies[id]) add('error', '参照', 'flavor.enemy', `敵「${id}」が無い`);
+  for (const id of Object.keys(FL.testimony || {})) if (!content.enemies[id] && !content.cards[id]) add('error', '参照', 'flavor.testimony', `「${id}」が無い`);
   // おふざけ札（joke: true のセット）。普通の札の山には入らず「おふざけ枠」で出る
   content.jokeIds = Object.values(content.cards).filter((d) => content.sets[d.set]?.joke).map((d) => d.id).sort();
   return { content, issues };
