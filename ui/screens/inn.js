@@ -19,7 +19,7 @@ import {
 
 const FAC_TEXT = {
   chouba: (f) => `札${f.shopCards}枚（${f.shopGrades.join('・')}）${f.pawnshop ? '・質屋' : ''}`,
-  kura: (f) => `${f.capacity}枠${f.copyUpTo ? `・複製（${f.copyUpTo}まで）` : ''}`,
+  kura: (f) => `札${f.caps?.card}・常連客${f.caps?.regular}・品${f.caps?.item}・お土産${f.caps?.souvenir}種${f.copyUpTo ? `・複製（${f.copyUpTo}まで）` : ''}`,
   monooki: (f) => `懐${f.pouch}・お守り袋${f.charm}`,
   kyakuma: (f) => `持ち込み席${f.seats}`,
   keiko: (f) => `一度に出せる札 ${f.maxPlay}枚`,
@@ -96,7 +96,7 @@ export function innScreen(ctx) {
       (() => { const ds = decorState(base, H); const ok = base.content.flavor?.okami || []; const day = Math.floor((Date.now() + 9 * 3600e3) / 86400e3); return h('button.innart', { type: 'button', onclick: () => ctx.go.decor() }, [h('div.art', { html: innArt(ds) }), ok.length ? h('div.okamisay', { text: `女将「${ok[day % ok.length]}」` }) : null, h('div.rank', {}, [h('b', { text: ds.rank }), h('span', { text: ds.nextRank ? `格 ${ds.pts}／次「${ds.nextRank.name}」${ds.nextRank.pts}` : `格 ${ds.pts}` }), h('span.go', { text: '内装 ›' })])]); })(),
       h('div.recs', { text: `最深 B${H.records.deepest}・最大論破値 ${format(H.records.maxV)}・脱出 ${H.records.extracts}・未帰還 ${H.records.deaths}` }),
       h('div.facs', {}, rows),
-      H.overflow ? h('p.warn', { text: `蔵があふれている（${room.used}/${room.cap}）。売ってから潜る` }) : null,
+      H.overflow ? h('p.warn', { text: `蔵があふれている（${roomText(room)}）。売ってから潜る` }) : null,
       h('div.irow', {}, [
         h('button.btn', { type: 'button', onclick: () => ctx.go.stash() }, [`蔵・編成 ${room.used}/${room.cap}`]),
         h('button.btn', { type: 'button', onclick: () => ctx.go.board() }, ['掲示板']),
@@ -206,7 +206,7 @@ export function facilityScreen(ctx, id) {
       case 'kura': {
         const room = stashRoom(base, H);
         return [
-          h('p', { text: `${room.used}/${room.cap} 枠` }),
+          h('p', { text: roomText(room) }),
           h('button.btn', { type: 'button', onclick: () => ctx.go.stash() }, ['蔵・編成を開く']),
           f.copyUpTo ? h('button.btn', { type: 'button', onclick: async () => {
             const cards = H.stash.filter((x) => copyInfo(base, H, x.uid).ok);
@@ -340,6 +340,12 @@ export function facilityScreen(ctx, id) {
   return { el: root, render };
 }
 
+/** 蔵の棚ごとの使い方の短い文 */
+function roomText(r) {
+  const b = r.by;
+  return `札 ${b.card.used}/${b.card.cap}・常連客 ${b.regular.used}/${b.card ? b.regular.cap : ''}・品 ${b.item.used}/${b.item.cap}・お土産 ${b.souvenir.used}/${b.souvenir.cap}種（1種${r.stack}個まで）${r.stackOver?.length ? '・重ねすぎ' : ''}`;
+}
+
 // ───────────────────────── 蔵・編成 ─────────────────────────
 // 札・常連客・品・お土産をタブで分ける。並べ替えと絞り込み。売るときはまとめて選んで売る
 const STASH_TABS = [
@@ -418,6 +424,19 @@ export function stashScreen(ctx) {
     if (focus === x.uid) e.classList.add('focus');
     return e;
   };
+  // お土産は種類ごとに1つにまとめて「×数」（売るときは押した種類を全部選ぶ／外す）
+  function groupSv(list) {
+    const g = new Map();
+    for (const x of list) { if (!g.has(x.id)) g.set(x.id, []); g.get(x.id).push(x); }
+    return [...g.values()].map((xs) => {
+      const x = xs[0];
+      const all = xs.every((y) => chosen.has(y.uid));
+      const e = thingEl(base, x, { on: selling && all, tip: false, price: selling ? `×${xs.length}・売値 ${xs.reduce((a, y) => a + sellValue(base, y), 0)}` : `×${xs.length}`,
+        onclick: () => { focus = x.uid; if (selling) { for (const y of xs) { if (all) chosen.delete(y.uid); else chosen.add(y.uid); } } render(); } });
+      if (focus && xs.some((y) => y.uid === focus)) e.classList.add('focus');
+      return e;
+    });
+  }
   let bodyEl = null;
   function render() {
     const keep = bodyEl?.scrollTop ?? 0;
@@ -441,14 +460,14 @@ export function stashScreen(ctx) {
         ] : []),
       ]),
       h('h3', { text: `${U.tab === 'card' ? '蔵の札' : T.label} ${rest.length}` }),
-      h('div.things.list2', {}, rest.length ? rest.map((x) => el(x, false)) : [h('p.q', { text: '無い' })]),
+      h('div.things.list2', {}, rest.length ? (U.tab === 'souvenir' ? groupSv(rest) : rest.map((x) => el(x, false))) : [h('p.q', { text: '無い' })]),
     ]);
     put(root,
       top('蔵', H, () => (H.overflow ? toast('先に売って蔵に収める') : ctx.go.inn())),
-      H.overflow ? h('p.warn', { text: `蔵があふれている ${room.used}/${room.cap}` }) : null,
+      H.overflow ? h('p.warn', { text: `蔵があふれている（${roomText(room)}）` }) : null,
       h('div.tabs', {}, STASH_TABS.map((t) => h(`button.tab${t.id === U.tab ? '.on' : ''}`, { type: 'button', onclick: () => { U.tab = t.id; chosen.clear(); focus = null; render(); } }, [t.label, h('small', { text: ` ${H.stash.filter(t.has).length}` })]))),
       bodyEl,
-      h('div.detail', { html: fx ? thingTip(base, fx) : `<span class="q">蔵 ${room.used}/${room.cap}</span>` }),
+      h('div.detail', { html: fx ? thingTip(base, fx) : `<span class="q">${roomText(room)}</span>` }),
       h('footer.ops', {}, selling ? [
         h('button.btn', { type: 'button', onclick: () => { selling = false; chosen.clear(); render(); } }, ['やめる']),
         h('button.btn', { type: 'button', onclick: () => { rest.filter(canSell).forEach((x) => chosen.add(x.uid)); render(); } }, ['全部選ぶ']),
