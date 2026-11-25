@@ -47,7 +47,7 @@ export function battleScreen(o) {
   function render() {
     refs = { cards: new Map(), foes: new Map(), slots: new Map(), seats: new Map() };
     if (B.enemies[st.target]?.dead || st.target < 0) st.target = B.enemies.findIndex((e) => !e.dead);
-    root.replaceChildren(renderTop(), renderBanzuke(), renderFoes(), renderSeats(), renderInfo(), renderCalc(), renderHand(), renderOps());
+    root.replaceChildren(renderTop(), renderBanzuke(), renderFoes(), renderSeats(), renderInfo(), renderCalc(), renderHand(), renderOps(), h('div.moodfx'));
     updateCalc();
     renderSides();
   }
@@ -586,7 +586,7 @@ export function battleScreen(o) {
         case 'hp': T.push({ ms: MS.note, run: () => { setHp(e.hp); queue.pop(`${e.add > 0 ? '+' : ''}${e.add}`, refs.hp, null, e.add < 0 ? 'dmg big' : 'heal'); if (e.add < 0) { root.classList.remove('hurt'); void root.offsetWidth; root.classList.add('hurt'); } } }); break;
         case 'useItem': T.push({ ms: MS.note * 1.5, run: () => queue.banner(e.name, 'small', 700) }); break;
         case 'note': T.push({ ms: MS.note, run: () => queue.pop(e.what, refs.calc, null, 'note') }); break;
-        case 'mood': { let ms = 0; T.push({ get ms() { return ms; }, run: () => { ms = playMood(X(), e.id, e.id ? balance.moods?.[e.id] : null); render(); } }); break; }
+        case 'mood': { let ms = 0; T.push({ get ms() { return ms; }, run: () => { const ml = e.id ? (base.content.flavor?.moodTalk?.[e.id] || []) : []; ms = playMood(X(), e.id, e.id ? balance.moods?.[e.id] : null, ml.length ? ml[Math.floor(Math.random() * ml.length)] : ''); render(); } }); break; }
         case 'hindrance': T.push({ ms: MS.note * 2, run: () => queue.pop(`妨害：${e.what}`, refs.calc, null, 'note') }); break;
         case 'form': T.push({ ms: MS.banner * 1.4, run: () => {
           const f = foe(e.enemy); if (!f) return;

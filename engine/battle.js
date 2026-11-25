@@ -113,6 +113,8 @@ export function makeEnemy(balance, def, o, uid) {
 
 /** 自分への攻撃。受けから先に減らし、残りを体力から引く。ignore は受けを無視する分 */
 export function hitPlayer(B, env, e, dmg, ignore) {
+  const am = moodDef(B, env.balance)?.atkMul;
+  if (am != null && am !== 1) { dmg = Math.round(dmg * am); ignore = Math.round(ignore * am); }
   const guarded = Math.max(0, dmg - ignore);
   const fromGuard = Math.min(B.guard, guarded);
   B.guard -= fromGuard;
@@ -555,7 +557,12 @@ function startTurn(B, env) {
     for (const e of B.enemies) if (!e.dead) e.atk = Math.max(e.atk + 1, Math.round(e.atk * (1 + en.atkMul)));
     log(B, { t: 'note', what: '敵が苛立っている（攻撃が上がる）' });
   }
-  drawCards(B, env, Math.max(0, B.handSize - B.hand.length));
+  const md = moodDef(B, balance);
+  drawCards(B, env, Math.max(0, B.handSize - B.hand.length) + (md?.drawPerTurn || 0));
+  if (md?.hpPerTurn && B.hp < B.maxHp) {
+    const add = Math.min(md.hpPerTurn, B.maxHp - B.hp); B.hp += add;
+    log(B, { t: 'hp', add, hp: B.hp });
+  }
   if (B.pendingFaceDown > 0) {
     const pool = env.rng.shuffle(B.hand.filter((c) => !c.faceDown));
     const n = Math.min(B.pendingFaceDown, pool.length);

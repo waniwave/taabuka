@@ -151,7 +151,7 @@ export function intentText(env, e, B = null) {
   if (e.dead) return { text: '', calm: true };
   if (e.skip > 0) return { text: `動けない（${e.skip}）`, calm: true };
   const { name, arg } = e.intent;
-  const mul = e.charged ? 2 : 1;
+  const mul = (e.charged ? 2 : 1) * (B?.mood ? (env.balance.moods?.[B.mood.id]?.atkMul ?? 1) : 1);
   switch (name) {
     case '攻め': { const d = Math.round(e.atk * (typeof arg === 'number' ? arg : 1) * mul); return { text: `攻め ${d}`, dmg: d }; }
     case '全体攻め': { const d = Math.round(e.atk * mul); return { text: `全体 ${d}`, dmg: d }; }
