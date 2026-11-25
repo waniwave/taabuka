@@ -585,7 +585,7 @@ export function resultScreen(ctx, rep) {
       ...list('実績', rep.unlocked.filter((u) => u.type === 'achievement').map((u) => `「${u.name}」${u.zeni ? `（宿銭＋${u.zeni}）` : ''}`)),
       rep.depthUp ? h('p.ok', { text: `深度${rep.depthUp}が開いた` }) : null,
       rep.weekly ? h('p.ok', { text: `週替わり ${rep.weekly.key}：B${rep.weekly.deepest}${rep.weeklyBest ? '（今週の最高を更新）' : `（今週の最高 B${rep.weekly.best}）`}` }) : null,
-      ...(rep.unlocked || []).map((n) => h('p.ok', { text: `鍵が合った。「${n}」へ行けるようになった` })),
+      ...(rep.dgUnlocked || []).map((n) => h('p.ok', { text: `鍵が合った。「${n}」へ行けるようになった` })),
       rep.stones ? h('p.ok', { text: `底の石を${rep.stones}つ持ち帰った（内装の最高の段に使う）` }) : null,
       rep.rumor ? h('p.ok', { text: `噂を聞いた：「${base.content.cards[rep.rumor.card]?.name ?? '？'}」には相方がいるらしい（掲示板の「噂」）` }) : null,
       rep.shibariReward ? h('p.ok', { text: `縛り「${rep.shibariReward.name}」初の脱出：${rep.shibariReward.what}` }) : null,

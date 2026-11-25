@@ -1030,12 +1030,12 @@ export function finishDive(base, H, D) {
     H.records.deepestDg[dg] = Math.max(H.records.deepestDg[dg] ?? 0, D.stats.deepest);
     if (D.stats.deepest >= 10) (H.records.dgClear ||= {})[dg] = true;
   }
-  rep.unlocked = [];
+  rep.dgUnlocked = [];
   for (const d of Object.values(C.dungeons || {})) {
     const k = d.unlock?.key;
     if (!k || (H.dungeons || []).includes(d.id)) continue;
     const i = H.stash.findIndex((x) => x.type === 'souvenir' && x.id === k);
-    if (i >= 0) { H.stash.splice(i, 1); (H.dungeons ||= []).push(d.id); rep.unlocked.push(d.name); }
+    if (i >= 0) { H.stash.splice(i, 1); (H.dungeons ||= []).push(d.id); rep.dgUnlocked.push(d.name); }
   }
   // 底（さらに深く）から生きて帰ると底の石
   const bL = layerList(C, dg).find((l) => l.curses);
