@@ -13,7 +13,7 @@ import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
   facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
-  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
+  shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, exchangeSouvenir, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
 const FAC_TEXT = {
@@ -211,7 +211,17 @@ export function facilityScreen(ctx, id) {
       }
       case 'monooki': {
         const c = carryOf(base, H, 0);
-        return [h('p', { text: `懐 ${c.pouch}・お守り袋 ${c.charm}` })];
+        const E = base.balance.economy.inn.exchange;
+        ui.give ||= new Set();
+        const sv = H.stash.filter((x) => x.type === 'souvenir' && !E.never.includes(x.id));
+        for (const u of [...ui.give]) if (!sv.some((x) => x.uid === u)) ui.give.delete(u);
+        const targets = Object.values(base.content.souvenirs).filter((d) => !E.never.includes(d.id) && (H.codex.seen.includes(d.id) || H.stash.some((x) => x.id === d.id) || d.layers?.[0] === 1));
+        return [
+          h('p', { text: `懐 ${c.pouch}・お守り袋 ${c.charm}` }),
+          h('h3', { text: `両替：お土産${E.give}つ → 好きなお土産1つ（${ui.give.size}/${E.give}）` }),
+          sv.length ? h('div.things.list', {}, sv.map((x) => thingEl(base, x, { on: ui.give.has(x.uid), onclick: () => { if (ui.give.has(x.uid)) ui.give.delete(x.uid); else if (ui.give.size < E.give) ui.give.add(x.uid); render(); } }))) : h('p.q', { text: 'お土産が無い' }),
+          ui.give.size === E.give ? h('div.chips.wrap', {}, targets.map((d) => h('button.chip', { type: 'button', onclick: () => act(() => { exchangeSouvenir(base, H, [...ui.give], d.id); ui.give.clear(); toast(`${d.name}に替えた`); }) }, [d.name]))) : null,
+        ];
       }
       case 'kyakuma':
         return [h('p', { text: `潜行に連れていける常連客 ${f.seats}人` })];
@@ -219,12 +229,11 @@ export function facilityScreen(ctx, id) {
         return [
           h('p', { text: `戻り ${Math.round(f.returnRate * 100)}%・掛け金 売値の${Math.round(f.premium * 100)}%` }),
           h('h3', { text: `戻り待ち ${H.insuredPending.length}` }),
-          h('div.mlist', {}, H.insuredPending.map((p) => h('div.itemrow', {}, [h('span', { text: nameOf(base, p.owned) }), h('span.q', { text: `${Math.round(p.rate * 100)}%` })]))),
+          h('div.things.list', {}, H.insuredPending.map((p) => thingEl(base, p.owned, { price: `戻り ${Math.round(p.rate * 100)}%` }))),
           h('h3', { text: `遺失物帳（供養点 ${H.kuyo}）` }),
-          h('div.mlist', {}, H.lostLog.map((x, i) => h('div.itemrow', {}, [
-            h('span', { text: nameOf(base, x) }),
-            h('button.chip', { type: 'button', disabled: H.kuyo < kuyoPrice(base, x), onclick: () => act(() => { kuyo(base, H, i); toast('供養して戻した'); }) }, [`供養 ${kuyoPrice(base, x)}`]),
-          ]))),
+          h('div.things.list', {}, H.lostLog.map((x, i) => thingEl(base, x, {
+            action: { label: `供養 ${kuyoPrice(base, x)}`, cls: H.kuyo < kuyoPrice(base, x) ? 'off' : 'in', onclick: () => { if (H.kuyo < kuyoPrice(base, x)) { toast('供養点が足りない'); return; } act(() => { kuyo(base, H, i); toast('供養して戻した'); }); } },
+          }))),
         ];
       case 'shikomi': {
         const menu = shikomiMenu(base, H);
@@ -284,6 +293,7 @@ export function facilityScreen(ctx, id) {
       top(`${def.name} Lv${lv}`, H, () => ctx.go.inn()),
       h('p.q', { text: def.text ?? '' }),
       h('main.ibody', {}, bodyOf()),
+      h('div.detail.fdetail', { html: '<span class="q">押した物の説明がここに出る</span>' }),
       up.max ? null : h('div.upg', {}, [
         h('div', {}, [`Lv${up.lv}：${effText(base, H, id, up.lv)}`, h('div.q', { text: up.next.ready === false ? 'まだ改装できない' : `${costText(base, up.cost)}${up.ok ? '' : `　${up.reason}`}` })]),
         (() => { const b = holdButton('改装', () => act(() => { upgrade(base, H, id); toast(`${def.name}を改装した`); })); b.disabled = !up.ok; return b; })(),

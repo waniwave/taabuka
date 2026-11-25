@@ -599,7 +599,7 @@ export function battleScreen(o) {
         case 'intent': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); if (f) queue.pop(`次は${e.act}`, f.el, null, 'note'); } }); break;
         case 'presence': T.push({ ms: MS.note, run: () => queue.pop(`気配+${e.add}`, refs.calc, null, 'note') }); break;
         case 'error': T.push({ ms: MS.note, run: () => { console.warn('[記録]', e.hook, e.message); queue.pop('（特注の不具合）', refs.calc, null, 'note'); } }); break;
-        case 'end': flushStage(); T.push({ ms: MS.banner, run: () => (setBgmMood(null), queue.banner(e.result === 'win' ? '勝ち' : e.result === 'lose' ? '未帰還' : '脱出', e.result === 'win' ? '' : 'big') )}); break;
+        case 'end': flushStage(); T.push({ ms: MS.banner, run: () => (setBgmMood(null), queue.banner(e.result === 'win' ? '勝ち' : e.result === 'lose' ? '未帰還' : e.result === 'timeup' ? '時間切れ' : '脱出', e.result === 'win' ? '' : 'big') )}); break;
         default: break;
       }
     }

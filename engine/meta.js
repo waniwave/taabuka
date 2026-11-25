@@ -323,6 +323,44 @@ export function buyDeck(base, H, cat, asDeck = true) {
   return got;
 }
 
+// ───────── 客間の世話：お土産と宿銭で常連客の効果の量を1段上げる（レアリティの表の量を使う） ─────────
+export function careInfo(base, H, uidX) {
+  const x = H.stash.find((y) => y.uid === uidX && y.type === 'regular');
+  if (!x) return null;
+  const order = base.balance.rarity.order;
+  const lv = Math.max(0, order.indexOf(x.rar ?? order[0]));
+  const cost = inn(base).care[lv] ?? null;
+  const sv = H.stash.filter((y) => y.type === 'souvenir' && !inn(base).exchange.never.includes(y.id));
+  return { x, lv, max: !cost, cost, ok: !!cost && H.zeni >= cost.zeni && sv.length >= cost.souvenirs, next: order[lv + 1] };
+}
+export function careRegular(base, H, uidX) {
+  const c = careInfo(base, H, uidX);
+  check(c && !c.max, 'これ以上は世話できない');
+  check(H.zeni >= c.cost.zeni, '宿銭が足りない');
+  const sv = H.stash.filter((y) => y.type === 'souvenir' && !inn(base).exchange.never.includes(y.id))
+    .sort((a, b) => sellValue(base, a) - sellValue(base, b));
+  check(sv.length >= c.cost.souvenirs, `お土産が${c.cost.souvenirs}つ要る`);
+  const use = new Set(sv.slice(0, c.cost.souvenirs));
+  H.stash = H.stash.filter((y) => !use.has(y));
+  H.zeni -= c.cost.zeni;
+  c.x.rar = c.next;
+  return c.x;
+}
+
+// ───────── 物置の両替：お土産を give 個 → 好きなお土産1つ ─────────
+export function exchangeSouvenir(base, H, uids, toId) {
+  const E = inn(base).exchange;
+  const C = base.content;
+  check(uids.length === E.give, `お土産を${E.give}つ選ぶ`);
+  check(C.souvenirs[toId] && !E.never.includes(toId), 'それには替えられない');
+  const xs = uids.map((u) => H.stash.find((x) => x.uid === u));
+  check(xs.every((x) => x && x.type === 'souvenir' && !E.never.includes(x.id)), '両替に使えないものがある');
+  check(!xs.every((x) => x.id === toId), '同じものには替えられない');
+  H.stash = H.stash.filter((x) => !xs.includes(x));
+  H.stash.push({ uid: uid(H, 's'), type: 'souvenir', id: toId });
+  return H;
+}
+
 // ───────── 宿の内装と格（宿銭の使い道。強さにはほぼ関わらない） ─────────
 /** 内装の今の状態：場所ごとの段・格の点・格の名前・便利（perk） */
 export function decorState(base, H) {

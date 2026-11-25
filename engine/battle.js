@@ -655,6 +655,7 @@ export function playCards(B, env, cards, ti, opt = {}) {
   }
   B.zeni += score.zeni;
   if (score.V.gt(B.stats.maxV)) B.stats.maxV = score.V;
+  B.stats.totalV = (B.stats.totalV ?? ZERO).add(score.V);
   // 記録は「一番重なったカテゴリの枚数」ごと（解放条件 overlap が読む）
   const top = String(Math.max(1, ...Object.values(overlap)));
   B.stats.hands[top] = (B.stats.hands[top] || 0) + 1;
@@ -858,6 +859,8 @@ export function endTurn(B, env) {
     });
     settle(B, env);
   }
+  // 決まったターン数の勝負（稽古場・ゴースト宿）：時間切れ
+  if (!B.result && B.turnLimit && B.turn >= B.turnLimit) end(B, env, 'timeup');
   if (!B.result) startTurn(B, env);
   settle(B, env);
   sync(B, env);
