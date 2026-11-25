@@ -11,6 +11,7 @@ import { Hooks } from './hooks.js';
 import { cardView, evaluateHand, handBase } from './hand.js';
 import { rarOf, rarDef } from './rarity.js';
 import { computeScore, cardStrength, emitFor, slotDef } from './score.js';
+import { yieldAfterPlay, yieldOnHit, yieldEndTurn } from './yield.js';
 import { moodDef, tickMood } from './vocab/mood.js';
 import { matchCombos, spellOf } from './combo.js';
 import { makeE, runDo, testCond } from './vocab/effect.js';
@@ -106,6 +107,7 @@ export function makeEnemy(balance, def, o, uid) {
     uid, id: def.id, name: def.name ?? def.id, kind, claim, maxClaim: claim, atk, acts,
     actIndex: 0, intent: acts[0], charged: false, skip: 0, dead: false, line: def.line ?? '', vars: {},
     ...(def.hideClaim ? { hideClaim: true } : {}),
+    ...(def.cat ? { cat: def.cat } : {}), ...(def.yield ? { yield: { ...def.yield }, yp: 0 } : {}),
   };
 }
 
@@ -117,6 +119,7 @@ export function hitPlayer(B, env, e, dmg, ignore) {
   const loss = dmg - fromGuard;
   B.hp = Math.max(0, B.hp - loss);
   log(B, { t: 'attack', enemy: e.uid, name: e.name, dmg, guarded: fromGuard, loss, hp: B.hp });
+  yieldOnHit(B, env, e, loss);
 }
 
 /** 敵を倒す（差し込み口 enemy.defeated を通す） */
@@ -708,6 +711,8 @@ export function playCards(B, env, cards, ti, opt = {}) {
   env.hooks.run('play.after', actx, () => emitAll(env, '出しの後', actx, played));
   env.hooks.removeTag('play');
   expire(B, env, 'play');
+  // 降参（論破のほかの勝ち方）
+  yieldAfterPlay(B, env, cards, (c) => cardView(c, balance).cats, log, killEnemy);
 
   settle(B, env, score.V);
   sync(B, env);
@@ -859,6 +864,8 @@ export function endTurn(B, env) {
     });
     settle(B, env);
   }
+  // 降参（根負け・封殺・番付落ち）
+  if (!B.result) { yieldEndTurn(B, env, log, killEnemy); settle(B, env); }
   // 決まったターン数の勝負（稽古場・ゴースト宿）：時間切れ
   if (!B.result && B.turnLimit && B.turn >= B.turnLimit) end(B, env, 'timeup');
   if (!B.result) startTurn(B, env);

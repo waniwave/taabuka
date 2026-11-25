@@ -149,3 +149,4 @@ root:
   - decor.yaml
   - flavor.yaml
   - dungeons.yaml
+  - yields.yaml
