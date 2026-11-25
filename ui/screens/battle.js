@@ -10,6 +10,7 @@ import {
   RAR_VAR, RAR_SHORT, rarOfCard, rarStars,
 } from '../labels.js';
 import { tierOf } from '../../engine/hand.js';
+import { cardStrength } from '../../engine/score.js';
 import { yieldText } from '../../engine/yield.js';
 import { comboEffText } from '../labels.js';
 import { play, discard, endTurn, predict, guestAction, guestActions, guestStatus, choicesFor, useItem, layerNoAt } from '../../engine/battle.js';
@@ -43,12 +44,12 @@ export function battleScreen(o) {
   const st = { sel: [], target: B.enemies.findIndex((e) => !e.dead), choices: {} };
   const root = h('div.scr.battle');
   let refs = {};
-  let guardNow = B.guard || 0, hpNow = B.hp;   // 演出の途中の受けと体力（画面に出ている値）
+  let guardNow = B.guard || 0, hpNow = B.hp, counterNow = B.counterS || 0;   // 演出の途中の受けと体力（画面に出ている値）
 
   // ───────── 描く ─────────
   function render() {
     refs = { cards: new Map(), foes: new Map(), slots: new Map(), seats: new Map() };
-    guardNow = B.guard || 0; hpNow = B.hp;
+    guardNow = B.guard || 0; hpNow = B.hp; counterNow = B.counterS || 0;
     if (B.enemies[st.target]?.dead || st.target < 0) st.target = B.enemies.findIndex((e) => !e.dead);
     root.replaceChildren(renderTop(), renderBanzuke(), renderFoes(), renderSeats(), renderInfo(), renderCalc(), renderHand(), renderOps(), h('div.moodfx'));
     updateCalc();
@@ -71,7 +72,9 @@ export function battleScreen(o) {
     tip(menu, () => '<b>中断</b><br>速さと、戦闘をやめる');
     const pres = h('span.pres', {}, [`気配 ${B.presence}`]);
     tip(pres, () => `<b>気配 ${B.presence}</b><br>4で敵の主張＋20%、8で追跡者、12で主張＋50%`);
-    const out = h('header.top.hasgauge', {}, [h('div.st', {}, [h('span.fl', { text: `B${B.floor}` }), pres, zn]), speed, menu, h('div.hpw', {}, [gd, hp])]);
+    const ctr = h('div.ctr'); refs.ctr = ctr;
+    tip(ctr, () => `<b>反撃 ＋${counterNow}</b><br>受けで止めた攻めの分だけ、次の出しの強さ（S）に足される`);
+    const out = h('header.top.hasgauge', {}, [h('div.st', {}, [h('span.fl', { text: `B${B.floor}` }), pres, zn]), speed, menu, h('div.hpw', {}, [gd, hp, ctr])]);
     guardView();
     return out;
   }
@@ -108,6 +111,7 @@ export function battleScreen(o) {
     p.gseg.style.width = `${(cov / B.maxHp) * 100}%`;
     p.gseg.style.left = `${((hpNow - cov) / B.maxHp) * 100}%`;
     p.el.classList.toggle('guarded', g > 0);
+    if (refs.ctr) { refs.ctr.classList.toggle('on', counterNow > 0); refs.ctr.textContent = counterNow > 0 ? `反撃+${counterNow}` : ''; }
   }
   function setHp(v, now = false) {
     const p = refs.hpParts; if (!p) return;
@@ -344,6 +348,13 @@ export function battleScreen(o) {
     refs.ops.ply.disabled = !!B.result || B.playsLeft <= 0 || n < P.minCards || n > (B.maxPlay ?? P.maxPlayCards) || (B.fixedPlay != null && n !== Math.min(B.fixedPlay, B.hand.length));
     refs.ops.dis.disabled = !!B.result || B.discardsLeft <= 0 || B.sealed.discard || n < P.minCards || n > P.maxDiscardCards
       || B.hand.some((c) => c.enh && balance.hands.enhancements[c.enh]?.blocksDiscard);
+    {
+      // 流したときの受けの見込み（Tier8 は出しごとの乱数なので目安）
+      const gk = P.guardOnDiscard ?? 0; const md = balance.moods?.[B.mood?.id];
+      const g = gk && n ? Math.round(st.sel.reduce((a, i) => { const c = B.hand[i]; if (!c) return a; const enh = c.enh && balance.hands.enhancements[c.enh]; return a + cardStrength(c, balance, B.banzuke) * gk * (enh?.guardMul ?? 1) * (md?.guardMul ?? 1); }, 0)) : 0;
+      refs.ops.dis.querySelector('.gq')?.remove();
+      if (g > 0 && !refs.ops.dis.disabled) refs.ops.dis.append(h('span.gq', { text: `受+${g}` }));
+    }
     refs.ops.end.disabled = !!B.result;
     refs.ops.itm.disabled = !!B.result || !B.items.length;
     const table = document.getElementById('handtable');
@@ -518,6 +529,7 @@ export function battleScreen(o) {
             }
             switch (s.type) {
               case 'hand': T.push({ ms: 240, run: () => {
+                if (counterNow) { counterNow = 0; guardView(); }
                 refs.calcHd.replaceChildren(h('b', { text: '採点' }));
                 calcSet(s.S, s.M); queue.slam(refs.calc);
               } }); break;
@@ -584,6 +596,7 @@ export function battleScreen(o) {
         } });
           if (pendingStage && !entries.slice(entries.indexOf(e) + 1).some((x) => x.t === 'damage')) flushStage();
           break;
+        case 'counter': T.push({ ms: MS.note, run: () => { counterNow = e.total; guardView(); queue.pop(`反撃+${e.add}`, refs.ctr, null, 'm'); queue.bounce(refs.ctr, 300); typeFx(X(), refs.ctr, 'x', 3); } }); break;
         case 'guard': T.push({ ms: MS.note, run: () => { setGuard(e.guard); queue.pop(`受け+${e.add}`, refs.guard, null, 's'); typeFx(X(), refs.guard, 'guard', 3); } }); break;
         case 'broken': T.push({ ms: MS.note, run: () => queue.pop(`${e.card} が割れた`, refs.calc, null, 'note') }); break;
         case 'zeni': T.push({ ms: MS.note, run: () => { queue.pop(`宿銭+${e.add}`, refs.zeni, null, 'note'); } }); break;
@@ -675,6 +688,10 @@ export function battleScreen(o) {
 
   // ───────── 窓 ─────────
   /** 論客の最後のひと言（結果の窓に、1人1行） */
+  function okamiLine() {
+    const ls = content.flavor?.[B.result === 'win' ? 'battleWin' : 'battleLose'];
+    return ls?.length ? h('p.flv', { text: ls[(B.turn * 7 + B.floor) % ls.length] }) : null;
+  }
   function lastWords() {
     if (B.result !== 'win') return null;
     const seen = new Set();
@@ -689,6 +706,7 @@ export function battleScreen(o) {
         h('p', { text: `${B.turn}ターン　最大論破値 ${format(B.stats.maxV)}${B.zeni ? `　宿銭 ${B.zeni}` : ''}` }),
         ok?.level ? h('p', { text: `過剰論破：${ok.level}（×${fmtMul(ok.r)}）` }) : null,
         lastWords(),
+        okamiLine(),
         h('div.row', {}, [h('button.btn.main', { type: 'button', onclick: () => { s.close(); o.onDone(B); } }, ['進む'])]),
       ], { sticky: true });
       return;

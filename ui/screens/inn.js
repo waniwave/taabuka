@@ -674,8 +674,43 @@ export function settingsScreen(ctx) {
   const { app } = ctx;
   const H = ctx.H();
   const root = h('div.scr.inn.settings');
-  const out = h('textarea', { readonly: true, rows: 4, placeholder: '「書き出す」でここに出る' });
-  const inp = h('textarea', { rows: 4, placeholder: '書き出した文字列を貼る' });
+  const out = h('textarea', { rows: 4, placeholder: '「書き出す」でここに出る', spellcheck: false, autocomplete: 'off' });
+  const inp = h('textarea', { rows: 4, placeholder: '書き出した文字列を貼る（またはファイルから読む）', spellcheck: false, autocomplete: 'off' });
+  const fileIn = h('input', { type: 'file', accept: '.txt,text/plain', style: { display: 'none' } });
+  fileIn.addEventListener('change', async () => { const f = fileIn.files?.[0]; if (!f) return; inp.value = (await f.text()).trim(); fileIn.value = ''; toast('ファイルを読んだ。「読み込む」で置き換わる'); });
+  const selectAll = (ta) => { ta.focus(); ta.select(); try { ta.setSelectionRange(0, ta.value.length); } catch { /* 古い端末 */ } };
+  /** 写す：使えるものから順に（ClipboardItem は押した瞬間の扱いが保たれるので iPhone でも通る） */
+  async function copyText(textOrPromise) {
+    try {
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        const blob = Promise.resolve(textOrPromise).then((t) => new Blob([t], { type: 'text/plain' }));
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+        return true;
+      }
+    } catch { /* 次へ */ }
+    const t = await textOrPromise;
+    try { await navigator.clipboard.writeText(t); return true; } catch { /* 次へ */ }
+    try { out.value = t; selectAll(out); if (document.execCommand('copy')) return true; } catch { /* 次へ */ }
+    return false;
+  }
+  async function doExport(copy) {
+    const p = ctx.exportText();
+    const ok = copy ? copyText(p) : Promise.resolve(false);
+    try { out.value = await p; } catch (e) { toast(`書き出せない：${e.message}`); return; }
+    selectAll(out);
+    if (copy) toast((await ok) ? '書き出して写した。メモなどに貼って残して' : '写せなかった。上の文字を選んで写して');
+  }
+  function saveFile() {
+    ctx.exportText().then((t) => {
+      out.value = t;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' }));
+      a.download = `taabuka-save-${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('ファイルに保存した');
+    }).catch((e) => toast(`書き出せない：${e.message}`));
+  }
   function render() {
     const S = ctx.settings;
     const set = (k, v) => { S[k] = v; ctx.saveSettings(S); ctx.applySettings?.(); render(); };
@@ -704,12 +739,16 @@ export function settingsScreen(ctx) {
       h('h3', { text: '書き出し' }),
       out,
       h('div.row', {}, [
-        h('button.btn', { type: 'button', onclick: async () => { out.value = await ctx.exportText(); out.select(); } }, ['書き出す']),
-        h('button.btn', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(out.value); toast('写した'); } catch { out.select(); toast('選んで写す'); } } }, ['写す']),
+        h('button.btn.main', { type: 'button', onclick: () => doExport(true) }, ['書き出して写す']),
+        h('button.btn', { type: 'button', onclick: saveFile }, ['ファイルに保存']),
       ]),
       h('h3', { text: '読み込み（いまの宿は置き換わる）' }),
-      inp,
-      h('div.row', {}, [holdButton('読み込む', async () => { try { await ctx.importText(inp.value); toast('読み込んだ'); } catch (e) { toast(e.message); } })]),
+      inp, fileIn,
+      h('div.row', {}, [
+        h('button.btn', { type: 'button', onclick: async () => { try { const t = await navigator.clipboard.readText(); if (t) inp.value = t.trim(); } catch { toast('貼り付けは、欄を押して「ペースト」で'); } } }, ['貼る']),
+        h('button.btn', { type: 'button', onclick: () => fileIn.click() }, ['ファイルから読む']),
+        holdButton('読み込む', async () => { if (!inp.value.trim()) { toast('先に貼るか、ファイルから読む'); return; } try { await ctx.importText(inp.value); toast('読み込んだ'); } catch (e) { toast(`読み込めない：${e.message}`); } }),
+      ]),
       h('h3', { text: '最初から' }),
       h('div.row', {}, [holdButton('宿を消す（取り消せない）', async () => { await ctx.resetAll(); })]),
       h('p.q', { text: `版 ${window.BUILD ?? ''}` }),

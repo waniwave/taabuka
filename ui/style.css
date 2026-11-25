@@ -717,3 +717,16 @@ button { font: inherit; color: inherit; }
 .foe > :not(.art) { flex-shrink: 0; }
 .foe .art { min-height: 18px; }
 .foe .nm { line-height: 15px; }
+.hpw .ctr { flex: 0 0 auto; width: 0; overflow: hidden; white-space: nowrap; font-size: 12px; font-weight: 900; color: #fff; background: linear-gradient(#e0603a, #a0301a); border-radius: 6px; height: 22px; line-height: 22px; text-align: center; transition: width .2s, margin .2s; }
+.hpw .ctr.on { width: auto; padding: 0 6px; margin-left: 4px; }
+.btn .gq { display: block; font-size: 10px; line-height: 10px; color: #3a6aa8; font-weight: 900; }
+.btn.evc { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.btn.evc .evh { font-size: 11px; color: var(--quiet, #8a7f6e); font-weight: 400; }
+.evfx { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.evf { padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 15px; animation: evfin .35s ease-out both; }
+.evf:nth-child(2) { animation-delay: .12s; } .evf:nth-child(3) { animation-delay: .24s; } .evf:nth-child(4) { animation-delay: .36s; } .evf:nth-child(5) { animation-delay: .48s; }
+.evf.good { background: #3f8a3a1f; color: #2e6a2a; border-left: 4px solid #3f8a3a; }
+.evf.bad { background: #b8432c1f; color: #a0301a; border-left: 4px solid #b8432c; }
+.evf.none { color: var(--quiet, #8a7f6e); font-weight: 400; }
+@keyframes evfin { from { opacity: 0; transform: translateX(-12px); } }
+.flv { font-size: 13px; color: var(--quiet, #8a7f6e); font-style: italic; margin: 0 0 4px; text-align: center; }
