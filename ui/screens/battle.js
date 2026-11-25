@@ -25,6 +25,7 @@ import { playShow, playStage, playKetagoe, stageOf, rollNumber } from '../fx/sho
 import { playSpell, playCombo } from '../fx/combo.js';
 import { playMood } from '../fx/silly.js';
 import { catBurst, typeFx } from '../fx/catfx.js';
+import { premium } from '../premium.js';
 import { setBgmMood } from '../audio/audio.js';
 import { matchCombos } from '../../engine/combo.js';
 import { SE, buzz } from '../audio/audio.js';
@@ -256,6 +257,7 @@ export function battleScreen(o) {
     if (c.seal) el.append(h('span.seal', { style: { background: SEAL_COLOR[c.seal] } }));
     if (c.cat.some((x) => B.sealed.cats.includes(x))) { el.classList.add('sealedc'); el.append(h('span.sealmk', { text: '封' })); }
     if (comboReady(c)) el.append(h('span.cmbmk', { text: '◎' }));
+    premium(el, r, c.ins, content);
     return el;
   }
 
