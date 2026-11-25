@@ -1,4 +1,5 @@
 # テーマの穴（ダンジョン）を作る。python3 tools/gen/dungeons.py
+# このあと tools/gen/foes.py を回す（層の groups/elites を専用の論客に差し替える）
 # 出力：content/dungeons.yaml、content/layers/dg_*.yaml、content/enemies/dungeons.yaml、content/souvenirs_dg.yaml（お土産に追記）
 import os, yaml, json
 

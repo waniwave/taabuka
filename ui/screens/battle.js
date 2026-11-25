@@ -141,7 +141,7 @@ export function battleScreen(o) {
         updateCalc();
       } }, [
         h('div.art', { html: enemyArt(e) }),
-        h('div.nm', { text: e.name }),
+        e.baseName ? h('div.nm', {}, [h('small.ep', { text: e.name.slice(0, e.name.length - e.baseName.length) }), e.baseName]) : h('div.nm', { text: e.name }),
         ...((env.content.enemies[e.id]?.kwList || []).length ? [h('div.kw', { text: env.content.enemies[e.id].kwList.map((k) => k.label).join('・') })] : []),
         ...(e.yield && !e.dead ? [h('div.yd', {}, [h('span.ycat', { text: e.cat || '' }), h('span.ytx', { text: yieldText(env, e)?.short || '' })])] : []),
         h(`div.int${it.calm ? '.calm' : ''}${it.dmg ? '.atk' : ''}${it.warn ? '.warn' : ''}`, { text: it.text }),
@@ -720,7 +720,7 @@ export function battleScreen(o) {
     f.el.append(b);
     setTimeout(() => b.remove(), 2600);
   }
-  if (!B.result && B.turn === 1 && !B.stats.plays) B.enemies.forEach((e, i) => setTimeout(() => say(e.uid, pickLine(e.id, 'intro')), 400 + i * 700));
+  if (!B.result && B.turn === 1 && !B.stats.plays) B.enemies.forEach((e, i) => setTimeout(() => say(e.uid, (e.epithet && e.line) || pickLine(e.id, 'intro')), 400 + i * 700));
   if (B.result && o.onDone) setTimeout(showResult, 0);   // 終わったところで閉じて開き直したとき
   return { el: root, onKey, render, state: st, refs: () => refs };
 }

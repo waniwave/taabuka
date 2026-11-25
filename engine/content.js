@@ -234,6 +234,7 @@ export async function loadContent(io) {
     if (f === 'decor.yaml') content.decor = list;
     if (f === 'flavor.yaml') content.flavor = list;
     if (f === 'yields.yaml') content.yieldsRaw = list;
+    if (f === 'epithets.yaml') content.epithets = list;
     if (f === 'dungeons.yaml') content.dungeons = Object.fromEntries((list || []).map((d) => [d.id, d]));
     if (f === 'combos.yaml') { content.combos = list.combos || []; content.comboShortsRaw = list.shorts || {}; }
     if (f === 'affixes.yaml') for (const d of list) putDef(content, 'affixes', d, `content/${f}`, add);
@@ -242,6 +243,16 @@ export async function loadContent(io) {
   validateContent(content, add);
   compileContent(content, add);
   compileCombos(content, add);
+  // 論客の定義に書いた一言（talk：intro／defeat）をフレーバーへ
+  content.flavor ??= {}; content.flavor.enemy ??= {};
+  for (const e of Object.values(content.enemies)) if (e.talk && !content.flavor.enemy[e.id]) content.flavor.enemy[e.id] = e.talk;
+  // 二つ名（content/epithets.yaml）の確かめ
+  for (const ep of content.epithets?.list || []) {
+    if (!ep.id || !ep.name) add('error', '形', 'epithets', '二つ名に id と name が要る');
+    if (ep.cat && !content.balance.tiers.categories.includes(ep.cat)) add('error', '参照', ep.id, `カテゴリ「${ep.cat}」が無い`);
+    if (ep.yield && !YIELD_KINDS.includes(ep.yield.kind)) add('error', '参照', ep.id, `降参の決まり「${ep.yield.kind}」が無い`);
+    for (const a of ep.acts || []) { const n = typeof a === 'string' ? a : Object.keys(a)[0]; if (content.vocab?.get && !content.vocab.get('act', n)) add('error', '参照', ep.id, `行動「${n}」が無い`); }
+  }
   // 論客のカテゴリと降参の決まり（content/yields.yaml を敵に重ねる）
   for (const [id, y] of Object.entries(content.yieldsRaw || {})) {
     const e = content.enemies[id];
@@ -644,7 +655,7 @@ export function validateContent(content, add) {
   }
   for (const d of Object.values(content.enemies)) {
     withCtx(d, (ctx) => {
-      unknownKeys(d, ['id', 'name', 'layer', 'kind', 'hp', 'atk', 'acts', 'line', 'custom', 'params', 'kw', 'hideClaim', 'bind', 'cat', 'yield'], add);
+      unknownKeys(d, ['id', 'name', 'layer', 'kind', 'hp', 'atk', 'acts', 'line', 'custom', 'params', 'kw', 'hideClaim', 'bind', 'cat', 'yield', 'talk'], add);
       req(d, add, { name: 'string', hp: 'number', atk: 'number' });
       if (!b.curve.kinds[d.kind ?? '通常']) add('error', '形', d.id, `kind「${d.kind}」は ${Object.keys(b.curve.kinds).join(' / ')} のどれか`);
       if (!Array.isArray(d.acts) || !d.acts.length) add('error', '形', d.id, 'acts は1つ以上の並び');

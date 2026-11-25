@@ -17,7 +17,8 @@ out = {}
 i = 0
 for f in sorted(glob.glob(os.path.join(ROOT, 'enemies', '*.yaml'))):
     for e in yaml.safe_load(open(f)) or []:
-        if e['id'] in SKIP: continue
+        if e['id'] in SKIP or (e.get('cat') and e.get('yield')): continue
+        if e.get('bind') or e.get('kind') == '底の主': continue  # 形態の変わる主は降参しない（自分で番付を動かすため）
         cat = next((c for k, c in KW if k in e['name']), CATS[i % len(CATS)])
         kinds = BY[cat]
         out[e['id']] = {'cat': cat, 'yield': {'kind': kinds[i % len(kinds)]}}

@@ -7,6 +7,7 @@
 
 import { Big, ZERO } from './big.js';
 import { Rng } from './rng.js';
+import { applyEpithet } from './epithet.js';
 import { Hooks } from './hooks.js';
 import { cardView, evaluateHand, handBase } from './hand.js';
 import { rarOf, rarDef } from './rarity.js';
@@ -108,6 +109,7 @@ export function makeEnemy(balance, def, o, uid) {
     actIndex: 0, intent: acts[0], charged: false, skip: 0, dead: false, line: def.line ?? '', vars: {},
     ...(def.hideClaim ? { hideClaim: true } : {}),
     ...(def.cat ? { cat: def.cat } : {}), ...(def.yield ? { yield: { ...def.yield }, yp: 0 } : {}),
+    ...(def.epithetName ? { epithet: def.epithet, baseName: def.name.slice(def.epithetName.length) } : {}), ...(def.bonusZeni ? { bonusZeni: def.bonusZeni } : {}),
   };
 }
 
@@ -130,6 +132,7 @@ export function killEnemy(B, env, e) {
   const kctx = { battle: B, env, enemy: e };
   env.hooks.run('enemy.defeated', kctx, () => { e.dead = true; emitAll(env, '敵を倒した時', kctx, uidsOf(B.inPlay)); });
   if (e.dead) log(B, { t: 'defeated', enemy: e.uid, name: e.name });
+  if (e.dead && e.bonusZeni) { const n = Math.round((e.bonusZeni - 1) * 8 * (1 + (B.floor || 1) / 3)); if (n > 0) { B.zeni += n; log(B, { t: 'zeni', add: n, why: e.name }); } }
 }
 
 /** 手札で一番多いカテゴリ（同数なら categories の並びで先） */
@@ -236,7 +239,7 @@ export function createBattle(base, o) {
     const id = typeof x === 'string' ? x : x.id;
     const def = content.enemies?.[id];
     if (!def) throw new Error(`敵の定義がない「${id}」`);
-    return typeof x === 'string' ? def : { ...def, ...x };
+    return typeof x === 'string' ? def : applyEpithet(content, { ...def, ...x });
   });
   const normals = defs.filter((d) => (d.kind || '通常') === '通常');
   const split = balance.curve.splitGroupClaim && normals.length > 1;

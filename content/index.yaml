@@ -87,6 +87,7 @@ enemies:
   - custom/tier8.js
   - custom/tsuchi_nashi.js
   - custom/yakkan8.js
+  - dg_foes.yaml
   - dungeons.yaml
   - ghost.yaml
   - layer1.yaml
@@ -151,3 +152,4 @@ root:
   - flavor.yaml
   - dungeons.yaml
   - yields.yaml
+  - epithets.yaml
