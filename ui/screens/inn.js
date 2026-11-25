@@ -13,7 +13,7 @@ import { SE } from '../audio/audio.js';
 import { confetti, shards } from '../fx/particles.js';
 import { nameOf, sellValue } from '../../engine/dive.js';
 import {
-  facility, facilityDef, upgradeInfo, upgrade, stashRoom, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
+  facility, facilityDef, upgradeInfo, upgrade, stashRoom, overflowNow, toggleDeck, sell, choubaGoods, buyChouba, canTakeStarter, takeStarter, pawnGoods, pawnInfo, borrowPawn, returnPawn, setShibari, shibariList, dailyInfo, readShare,
   shikomiMenu, applyShikomi, basicGoods, buyBasic, decorState, buyDecor, weeklyInfo, exchangeSouvenir, careInfo, careRegular, dungeonList, souvenirsOf, deckGoods, buyDeck, comboGoods, buyCombo, copyInfo, copyCard, fuseInfo, fuseCards, kuyoPrice, kuyo, prepInfo, insurable, charmable, premium, returnRate, carryOf, warpChoices,
 } from '../../engine/meta.js';
 
@@ -96,7 +96,7 @@ export function innScreen(ctx) {
       (() => { const ds = decorState(base, H); const ok = base.content.flavor?.okami || []; const day = Math.floor((Date.now() + 9 * 3600e3) / 86400e3); return h('button.innart', { type: 'button', onclick: () => ctx.go.decor() }, [h('div.art', { html: innArt(ds) }), ok.length ? h('div.okamisay', { text: `女将「${ok[day % ok.length]}」` }) : null, h('div.rank', {}, [h('b', { text: ds.rank }), h('span', { text: ds.nextRank ? `格 ${ds.pts}／次「${ds.nextRank.name}」${ds.nextRank.pts}` : `格 ${ds.pts}` }), h('span.go', { text: '内装 ›' })])]); })(),
       h('div.recs', { text: `最深 B${H.records.deepest}・最大論破値 ${format(H.records.maxV)}・脱出 ${H.records.extracts}・未帰還 ${H.records.deaths}` }),
       h('div.facs', {}, rows),
-      H.overflow ? h('p.warn', { text: `蔵があふれている（${roomText(room)}）。売ってから潜る` }) : null,
+      room.over ? h('p.warn', { text: `蔵があふれている（${roomText(room)}）。売ってから潜る` }) : null,
       h('div.irow', {}, [
         h('button.btn', { type: 'button', onclick: () => ctx.go.stash() }, [`蔵・編成 ${room.used}/${room.cap}`]),
         h('button.btn', { type: 'button', onclick: () => ctx.go.board() }, ['掲示板']),
@@ -104,8 +104,8 @@ export function innScreen(ctx) {
         h('button.btn', { type: 'button', onclick: () => ctx.go.settings() }, ['設定']),
       ]),
       h('footer.ops', {}, [
-        h('button.btn', { type: 'button', disabled: H.sudomari <= 0 || H.overflow, onclick: () => ctx.go.sudomari() }, [`素泊まり ${H.sudomari}`]),
-        h('button.btn.main', { type: 'button', disabled: H.overflow, onclick: () => ctx.go.prep() }, ['潜る']),
+        h('button.btn', { type: 'button', disabled: H.sudomari <= 0 || room.over, onclick: () => ctx.go.sudomari() }, [`素泊まり ${H.sudomari}`]),
+        h('button.btn.main', { type: 'button', disabled: room.over, onclick: () => ctx.go.prep() }, ['潜る']),
       ]),
     );
   }
@@ -455,7 +455,7 @@ export function stashScreen(ctx) {
         (() => { const x = h('select', { onchange: () => { U.sort = x.value; render(); } }, SORTS.map(([v, t]) => h('option', { value: v }, [`並び：${t}`]))); x.value = U.sort; return x; })(),
         ...(U.tab === 'card' ? [
           sel('cat', 'カテゴリ：全部', base.balance.tiers.categories.map((c) => [c, c])),
-          sel('rar', 'レアリティ：全部', base.balance.rarity.order.map((r) => [r, r])),
+          sel('rar', 'レアリティ：全部', base.balance.rarity.order.map((r, i) => [r, `${'★'.repeat(i + 1)} ${r}`])),
           sel('origin', '由来：全部', [['orig', '原本'], ['copy', '写し'], ['expiry', '期限'], ['cursed', '曰く付き'], ['bet', '賭け'], ['pawn', '質']]),
         ] : []),
       ]),
@@ -463,8 +463,8 @@ export function stashScreen(ctx) {
       h('div.things.list2', {}, rest.length ? (U.tab === 'souvenir' ? groupSv(rest) : rest.map((x) => el(x, false))) : [h('p.q', { text: '無い' })]),
     ]);
     put(root,
-      top('蔵', H, () => (H.overflow ? toast('先に売って蔵に収める') : ctx.go.inn())),
-      H.overflow ? h('p.warn', { text: `蔵があふれている（${roomText(room)}）` }) : null,
+      top('蔵', H, () => (overflowNow(base, H) ? toast('先に売って蔵に収める') : ctx.go.inn())),
+      room.over ? h('p.warn', { text: `蔵があふれている（${roomText(room)}）` }) : null,
       h('div.tabs', {}, STASH_TABS.map((t) => h(`button.tab${t.id === U.tab ? '.on' : ''}`, { type: 'button', onclick: () => { U.tab = t.id; chosen.clear(); focus = null; render(); } }, [t.label, h('small', { text: ` ${H.stash.filter(t.has).length}` })]))),
       bodyEl,
       h('div.detail', { html: fx ? thingTip(base, fx) : `<span class="q">${roomText(room)}</span>` }),
@@ -475,7 +475,7 @@ export function stashScreen(ctx) {
       ] : [
         h('button.btn', { type: 'button', onclick: () => { selling = true; render(); } }, ['売る']),
         U.tab === 'souvenir' && souv.length ? h('button.btn', { type: 'button', onclick: () => sellMany(souv.map((x) => x.uid), 'お土産を全部売る') }, ['お土産を全部売る']) : null,
-        h('button.btn.main', { type: 'button', onclick: () => (H.overflow ? toast('先に売って蔵に収める') : ctx.go.inn()) }, ['宿へ']),
+        h('button.btn.main', { type: 'button', onclick: () => (overflowNow(base, H) ? toast('先に売って蔵に収める') : ctx.go.inn()) }, ['宿へ']),
       ]),
     );
     bodyEl.scrollTop = keep;
@@ -498,6 +498,10 @@ export function prepScreen(ctx) {
       const s = sheet(app, [], { onClose: () => { L[key] = [...chosen]; ctx.save(); resolve(); render(); } });
       const draw = () => s.el.replaceChildren(
         h('h2', { text: `${title}（${chosen.size}/${max}）` }),
+        list.length > 1 ? h('div.row', {}, [
+          h('button.btn', { type: 'button', onclick: () => { for (const x of list) if (chosen.size < max) chosen.add(x.uid); draw(); } }, ['全部選ぶ']),
+          h('button.btn', { type: 'button', onclick: () => { chosen.clear(); draw(); } }, ['全部外す']),
+        ]) : null,
         list.length ? h('div.things.half', {}, list.map((x) => thingEl(base, x, { on: chosen.has(x.uid), onclick: () => {
           if (chosen.has(x.uid)) chosen.delete(x.uid);
           else if (chosen.size < max) chosen.add(x.uid);
@@ -612,9 +616,9 @@ export function resultScreen(ctx, rep) {
       rep.share ? h('div.share', {}, [h('span.q', { text: '共有コード' }), h('code', { text: rep.share }),
         h('button.btn.small', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(rep.share); toast('写した'); } catch { toast('写せなかった'); } } }, ['写す'])]) : null,
       rep.starter ? h('p', { text: '帳場から素泊まりセット（20枚）を受け取った。' }) : null,
-      rep.overflow ? h('p.warn', { text: '蔵があふれている。売って収める。' }) : null,
+      overflowNow(base, H) ? h('p.warn', { text: '蔵があふれている。売って収める。' }) : null,
     ]),
-    h('footer.ops', {}, [h('button.btn.main', { type: 'button', onclick: () => (rep.overflow ? ctx.go.stash() : ctx.go.inn()) }, [rep.overflow ? '蔵へ' : '宿へ'])]),
+    h('footer.ops', {}, [h('button.btn.main', { type: 'button', onclick: () => (overflowNow(base, H) ? ctx.go.stash() : ctx.go.inn()) }, [overflowNow(base, H) ? '蔵へ' : '宿へ'])]),
   ]);
   // 脱出：物が一つずつ落ち、総額が数え上がる。最高額なら記録更新のファンファーレ
   // 未帰還：白黒、失った物が一つずつ砕けて消え、お守り袋だけ色が残る

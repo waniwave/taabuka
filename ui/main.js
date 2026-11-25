@@ -2,7 +2,8 @@
 //   index.html        … タイトル → 宿 → 潜行準備 → 潜行 → 結果 → 宿
 //   index.html?dev=1  … 試し場（IDを指定して手札・席・敵・宿泊客を置き、すぐ戦闘）
 
-import { h, toast, loadSettings, saveSettings, hideTip } from './dom.js';
+import { h, toast, loadSettings, saveSettings, hideTip, installKeepScroll } from './dom.js';
+installKeepScroll();
 import { FxQueue } from './fx/queue.js';
 import { battleScreen } from './screens/battle.js';
 import { titleScreen } from './screens/title.js';
