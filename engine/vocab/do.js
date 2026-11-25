@@ -153,7 +153,7 @@ export const DO = [
     run: (E, a) => { setMood(E.B, E.env.balance, a, log); addYield(E.B, E.env, '呆れ', E.env.balance.hands.yields?.呆れ?.perMood ?? 1, log, killEnemy); } },
   { name: '呆れさせる', text: '「呆れ」で降参する論客の呆れを増やす', args: 'expr', run: (E, a) => addYield(E.B, E.env, '呆れ', Math.max(0, Math.round(sn(E, a))), log, killEnemy) },
   { name: '共感させる', text: '「共感」で降参する論客の共感を増やす', args: 'expr', run: (E, a) => addYield(E.B, E.env, '共感', Math.max(0, Math.round(sn(E, a))), log, killEnemy) },
-  { name: '論点をずらす', text: '「論点ずらし」で降参する論客に、カテゴリの種類を前もって足しておく', args: 'expr', run: (E, a) => { for (const e of E.B.enemies) if (!e.dead && e.yield?.kind === '論点ずらし') e.yp = (e.yp || 0) + Math.max(0, Math.round(sn(E, a))); } },
+  { name: '論点をずらす', text: '「論点ずらし」で降参する論客に、カテゴリの種類を足しておく（戦闘中ずっと）', args: 'expr', run: (E, a) => addYield(E.B, E.env, '論点ずらし', Math.max(0, Math.round(sn(E, a))), log, killEnemy) },
   { name: '封殺を進める', text: '「封殺」で降参する論客の封殺を増やす', args: 'expr', run: (E, a) => addYield(E.B, E.env, '封殺', Math.max(0, Math.round(sn(E, a))), log, killEnemy) },
   { name: '宿銭', text: '宿銭を得る', args: 'expr', run: (E, a) => { const n = Math.round(sn(E, a)); E.B.zeni += n; log(E.B, { t: 'zeni', add: n, why: E.src.name }); } },
   { name: 'お品書きを得る', text: 'お品書きを得る（空きがあれば）', args: 'itemKind',

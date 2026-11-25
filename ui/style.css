@@ -660,3 +660,6 @@ button { font: inherit; color: inherit; }
 .lastwords { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--acc); background: #fbf7ee; }
 .lastwords .lw b { font-size: 13px; color: var(--quiet); margin-right: 6px; }
 .lastwords .lw span { font-size: 15px; }
+.foe .yd { display: flex; gap: 4px; justify-content: center; align-items: center; font-size: 11px; line-height: 14px; white-space: nowrap; }
+.foe .yd .ycat { background: var(--ink2, #888); color: #fff; border-radius: 3px; padding: 0 3px; }
+.foe .yd .ytx { color: #5a7a9a; font-weight: 700; }

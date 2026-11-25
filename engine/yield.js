@@ -35,6 +35,7 @@ export function addYield(B, env, kind, n, log, killEnemy) {
   for (const e of B.enemies) {
     if (e.dead || e.yield?.kind !== kind) continue;
     e.yp = (e.yp || 0) + n;
+    log(B, { t: 'yp', enemy: e.uid, how: kind, add: n });
     const need = yieldNeed(env, e);
     if (need != null && e.yp >= need) concede(B, env, e, log, killEnemy);
   }
@@ -48,10 +49,10 @@ export function yieldAfterPlay(B, env, cards, catsOf, log, killEnemy) {
   for (const e of B.enemies) {
     if (e.dead || !e.yield) continue;
     const k = e.yield.kind;
-    if (k === '論点ずらし' && kinds.size >= (yieldNeed(env, e) ?? 99)) concede(B, env, e, log, killEnemy);
+    if (k === '論点ずらし' && kinds.size + (e.yp || 0) >= (yieldNeed(env, e) ?? 99)) concede(B, env, e, log, killEnemy);
     else if (k === '共感' && e.cat) {
       const n = cards.filter((c) => catsOf(c).includes(e.cat)).length;
-      if (n) { e.yp = (e.yp || 0) + n; if (e.yp >= yieldNeed(env, e)) concede(B, env, e, log, killEnemy); }
+      if (n) { e.yp = (e.yp || 0) + n; log(B, { t: 'yp', enemy: e.uid, how: k, add: n }); if (e.yp >= yieldNeed(env, e)) concede(B, env, e, log, killEnemy); }
     } else if (k === '番付落ち' && e.cat && lowest(env, B, e.cat)) concede(B, env, e, log, killEnemy);
   }
 }
@@ -81,7 +82,7 @@ export function yieldText(env, e) {
     case '封殺': return { short: `封殺 ${p}/${n}`, text: `攻めを続けて${n}回、受けで0にすると降参` };
     case '呆れ': return { short: `呆れ ${p}/${n}`, text: `呆れが${n}たまると降参（おふざけ札・場の状態・呆れさせる札）` };
     case '根負け': return { short: `根負け ${n}T`, text: `${n}ターン目の終わりまで耐えると降参` };
-    case '論点ずらし': return { short: `ずらし ${n}種`, text: `1回の出しで${n}種類以上のカテゴリを出すと降参` };
+    case '論点ずらし': return { short: `ずらし ${n}種${p ? `（+${p}）` : ''}`, text: `1回の出しで${n}種類以上のカテゴリを出すと降参${p ? `（論点ずらしで+${p}種ぶん）` : ''}` };
     case '共感': return { short: `共感 ${p}/${n}`, text: `〈${e.cat}〉の札を合わせて${n}枚出すと降参` };
     default: return null;
   }

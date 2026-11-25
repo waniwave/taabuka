@@ -10,6 +10,7 @@ import {
   RAR_VAR, RAR_SHORT, rarOfCard,
 } from '../labels.js';
 import { tierOf } from '../../engine/hand.js';
+import { yieldText } from '../../engine/yield.js';
 import { comboEffText } from '../labels.js';
 import { play, discard, endTurn, predict, guestAction, guestActions, guestStatus, choicesFor, useItem, layerNoAt } from '../../engine/battle.js';
 import { askItem } from '../items.js';
@@ -142,12 +143,13 @@ export function battleScreen(o) {
         h('div.art', { html: enemyArt(e) }),
         h('div.nm', { text: e.name }),
         ...((env.content.enemies[e.id]?.kwList || []).length ? [h('div.kw', { text: env.content.enemies[e.id].kwList.map((k) => k.label).join('・') })] : []),
+        ...(e.yield && !e.dead ? [h('div.yd', {}, [h('span.ycat', { text: e.cat || '' }), h('span.ytx', { text: yieldText(env, e)?.short || '' })])] : []),
         h(`div.int${it.calm ? '.calm' : ''}${it.dmg ? '.atk' : ''}${it.warn ? '.warn' : ''}`, { text: it.text }),
         h('div.barw', {}, [bar]),
         cl,
       ]);
       tip(foe, () => enemyTip(env, e, B));
-      refs.foes.set(e.uid, { el: foe, bar, cl, max: e.maxClaim });
+      refs.foes.set(e.uid, { el: foe, bar, cl, max: e.maxClaim, yd: foe.querySelector('.ytx') });
       el.append(foe);
     });
     return el;
@@ -596,6 +598,13 @@ export function battleScreen(o) {
           queue.banner(`${e.name}　第${e.form}形態`, 'big', 1400);
           if (e.what) queue.pop(e.what, f.el, null, 'note');
         } }); break;
+        case 'yield': T.push({ ms: MS.banner * 1.4, run: () => {
+          const f = foe(e.enemy);
+          if (f) { f.cl.textContent = '降参'; f.bar.style.width = '0%'; f.el.classList.add('dead'); queue.pop(e.how, f.el, null, 'note'); }
+          queue.shake(app, 6, 500); try { SE.taiko(); } catch { /* 音なし */ }
+          queue.banner(`${e.name} 降参！（${e.how}）`, 'big', 1300);
+        } }); break;
+        case 'yp': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); const o = foeOf(e.enemy); if (f?.yd && o) { f.yd.textContent = yieldText(env, o)?.short || ''; queue.pop(`${e.how}+${e.add}`, f.el, null, 'note'); } } }); break;
         case 'intent': T.push({ ms: MS.note, run: () => { const f = foe(e.enemy); if (f) queue.pop(`次は${e.act}`, f.el, null, 'note'); } }); break;
         case 'presence': T.push({ ms: MS.note, run: () => queue.pop(`気配+${e.add}`, refs.calc, null, 'note') }); break;
         case 'error': T.push({ ms: MS.note, run: () => { console.warn('[記録]', e.hook, e.message); queue.pop('（特注の不具合）', refs.calc, null, 'note'); } }); break;
