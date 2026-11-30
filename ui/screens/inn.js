@@ -966,7 +966,11 @@ export function boardScreen(ctx) {
     }
     if (tab === '噂') {
       const rs = H.rumors || [];
+      const ms = H.matsuri || [];
       return [
+        ms.length ? h('h3', { text: '祭り' }) : null,
+        ms.length ? h('div.thread', {}, ms.slice(0, 8).flatMap((m, i) => m.lines.map((t, k) => h(`div.post${m.what === 'god' ? '.godpost' : ''}`, {}, [h('div.ph', { text: `${i * 4 + k + 1}：名無しの宿泊客` }), h('div.pb', { text: t })])))) : null,
+        h('h3', { text: 'コンボの噂' }),
         rs.length ? h('div.mlist', {}, rs.map((r) => h('div.attrrow', {}, [h('div', {}, [h('b', { text: `「${C.cards[r.card]?.name ?? '？'}」` }), h('div.ax', { text: `には相方がいるらしい（札${r.n}枚のコンボ）` })])]))) : h('p.q', { text: 'まだ噂は無い' }),
       ];
     }

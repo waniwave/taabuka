@@ -95,7 +95,7 @@ const SCORE = {
   },
   gamble: (P, L, _x, c) => {
     if (!c.real) return L;
-    const r = c.env.rng.next ? c.env.rng.next() : Math.random();
+    const r = c.env.rng.next();
     c.G.lastGamble = r < (P.pr ?? 0.5);
     if (!c.G.lastGamble) c.G.miss = (c.G.miss || 0) + 1;
     c.env.api?.log(c.B, { t: 'gamble', win: c.G.lastGamble, name: c.name });
@@ -122,7 +122,7 @@ const ACT = {
   claimRoot: (P, c) => eachEnemy(c, P, (e) => { e.claim = Big.from(e.claim).powr(1 / (P.k ?? 2)).floor(); }),
   claimCut: (P, c) => eachEnemy(c, P, (e) => { e.claim = Big.from(e.claim).div(Big.pow10(P.n ?? 1)).floor(); }),
   claimBinary: (P, c) => eachEnemy(c, P, (e) => { e.claim = Big.fromLog(digits(e.claim) * Math.log10(2)).floor(); }),
-  claimShuffle: (P, c) => eachEnemy(c, P, (e) => { const r = c.env.rng.next ? c.env.rng.next() : Math.random(); e.claim = Big.from(e.claim).div(Big.fromLog(r * (P.n ?? 4))).floor(); }),
+  claimShuffle: (P, c) => eachEnemy(c, P, (e) => { const r = c.env.rng.next(); e.claim = Big.from(e.claim).div(Big.fromLog(r * (P.n ?? 4))).floor(); }),
   wipe: (P, c) => {
     for (const e of c.B.enemies.filter((x) => !x.dead)) {
       if (isBoss(e)) { if (!once(c, e, 'wipe')) continue; e.claim = Big.from(e.claim).div(Big.pow10(P.boss ?? 6)).floor(); c.api.log(c.B, { t: 'note', what: `${e.name}は${P.bossLine ?? '耐えた'}` }); }
@@ -193,7 +193,10 @@ export function attachGod(env, api) {
     const push = (type, extra) => sc.steps.push({ type, phase: 'final', S: sc.S, M: sc.M, ...extra });
     const mulLog = (dl, src) => { if (!(dl > 0.0001) && !(dl < -0.0001)) return; V = V.mul(Big.fromLog(dl)); push('xV', { src, mul: Big.fromLog(dl) }); };
     let fired = false;
-    for (const { card, P } of bearers(sc.scored)) {
+    let preStack = 0; let preHeat = 0;
+    const patched = B.godPatched === B.turn;
+    if (patched && bearers(sc.scored).length) push('note', { what: '修正パッチ中（極神の力が止まっている）', src: { kind: 'god', name: '修正パッチ' } });
+    for (const { card, P } of patched ? [] : bearers(sc.scored)) {
       for (const p of P) {
         const src = { kind: 'god', name: p.name, id: p.from };
         const c = { sc, B, env, D, G, card, amp: p.amp, real, claimL, name: p.name };
@@ -205,6 +208,8 @@ export function attachGod(env, api) {
           if (L1 !== L0) { mulLog((L1 - L0) * p.amp, src); fired = true; }
         }
         if (real && ARM[p.p]) { ARM[p.p](p, c); fired = true; }
+        if (!real && p.p === 'stack') preStack += Math.log10(p.x ?? 10) * p.amp;
+        if (!real && p.p === 'heat') preHeat = Math.max(preHeat, p.start ?? 40);
         if (real && ACT[p.p]) { G.pending.push({ p, card, name: p.name, amp: p.amp }); fired = true; }
         if (real && p.p === 'age') ageUp(c);
       }
@@ -220,10 +225,12 @@ export function attachGod(env, api) {
       else if (D.kakuhen && env.rng.chance(KH.hit)) { mulLog(Math.log10(KH.mul), { kind: 'god', name: '確変当たり' }); env.api?.log(B, { t: 'god', name: '確変当たり！', p: 'kakuhenHit' }); }
     }
     // 戦闘のあいだ残る力（この出しにも）
-    if (G.stack) mulLog(G.stack, { kind: 'god', name: '累積' });
-    if (G.grow) mulLog(G.grow, { kind: 'god', name: '伸びた' });
-    if (G.heat > 0) mulLog(Math.log10(G.heat), { kind: 'god', name: `湯温${G.heat}℃` });
+    if ((G.stack || preStack) && !patched) mulLog(G.stack + preStack, { kind: 'god', name: '累積' });
+    if (G.grow && !patched) mulLog(G.grow, { kind: 'god', name: '伸びた' });
+    const heatNow = Math.max(G.heat, preHeat);
+    if (heatNow > 0 && !patched) mulLog(Math.log10(heatNow), { kind: 'god', name: `湯温${heatNow}℃` });
     sc.V = V.floor();
+    if (sc.V.lt(1) && !Big.from(fin?.V ?? 0).lt(1)) sc.V = Big.from(1);
     push('final', { V: sc.V, ...(fin ? { S: fin.S, M: fin.M } : {}) });
     if (real) { G.first = false; G.plays += 1; }
   }, reg);

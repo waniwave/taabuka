@@ -65,7 +65,7 @@ export function standardAt(balance, floor) {
   }
   const b = balance.curve.beyond;
   const extra = floor - last;
-  return { claim: Big.from(fl[last].claim).mul(powBig(b.claimMul, extra)), atk: fl[last].atk + b.atkAdd * extra };
+  return { claim: Big.from(fl[last].claim).mul(powBig(b.claimMul, extra)), atk: Math.min(b.atkMax ?? Infinity, fl[last].atk + b.atkAdd * extra) };
 }
 
 /** 気配による主張の補正（高い段だけ効く） */
@@ -1045,5 +1045,5 @@ export function choicesFor(env, cards) {
 
 Object.assign(API, {
   log, newUid, addMod, addRule, shiftBanzuke, setBanzuke, drawCards, gainItem, spawnCard, removeCard, killEnemy,
-  hitPlayer, makeEnemy, attachEnemy, makeBattleCard, refuse, findOwner, topCategory, mostCategory, depthMods, playCards, aliveIndex, cardStrength, cardView, attachCard, emitFor,
+  Big, hitPlayer, makeEnemy, attachEnemy, makeBattleCard, refuse, findOwner, topCategory, mostCategory, depthMods, playCards, aliveIndex, cardStrength, cardView, attachCard, emitFor,
 });

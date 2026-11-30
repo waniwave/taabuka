@@ -1141,3 +1141,21 @@ p.dice { font-size: 20px; font-weight: 900; text-align: center; } p.dice.win { c
 .diceov .dres { font-family: var(--mincho); font-size: 22px; font-weight: 900; min-height: 1.4em; text-align: center; }
 .diceov.win .dres { color: #ffd27a; text-shadow: 0 0 12px #ff6a00; } .diceov.lose .dres { color: #aaa; }
 .greedx { color: #b8860b; font-size: 1.15em; }
+header.top { flex-wrap: wrap; }
+header.top .gbar { flex-basis: 100%; }
+.post.godpost { border-left: 4px solid #e8b400; background: #fff8dc; }
+@media (max-height: 640px) {
+  .calc .fml { max-height: 22px; }
+  .fml .fc small { display: none; }
+  .fml .fc { padding: 0 3px; }
+  .dmbar { height: 6px; }
+  .dmeter .dml { font-size: 10px; }
+  .infobox { min-height: 40px; max-height: 60px; font-size: 13px; }
+}
+@media (max-width: 360px) {
+  .ops .btn.allin { font-size: 11px; letter-spacing: -1px; padding: 0 2px; }
+}
+@media (max-height: 600px) {
+  .calc .fml { display: none; }
+  .calc { min-height: 48px; }
+}

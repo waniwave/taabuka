@@ -56,7 +56,7 @@ DG = [
        sv=dict(id='sv_dg_urayama', name='おみくじ', sell=80, text='「論破：吉」')),
 ]
 # 極神札を拾った宿にだけ開く。極神札を叩き潰すための穴（第4弾）。敵は B21 相当から。極神札が出やすい
-UNEI = dict(id='unei', name='運営の地下', cats=['ロボ', 'スレ', 'ター'], unlock={'god': True}, power=20, rar=5, base=[5, 5, 5],
+UNEI = dict(id='unei', name='運営の地下', cats=['ロボ', 'スレ', 'ター'], unlock={'god': True}, power=20, rar=5, godLuck=4, base=[5, 5, 5],
             bg='#1a0a0e', ink='#f4dede', line='「修正予定」と書かれた扉が、どこまでも続いている。',
             layers=['問い合わせ窓口', 'デバッグ室', '修正パッチの源泉'],
             boss=dict(id='en_dg_unei', name='運営', custom='仕掛け', acts=['攻め', '全体攻め', '攻め'], line='その札、仕様の範囲外ですね',
@@ -102,7 +102,7 @@ def main():
         if 'key' in dg['unlock']:
             keys.append((dg, dg['unlock']['key']))
         dungeons.append(dict(id=dg['id'], name=dg['name'], cats=dg['cats'], unlock=dg['unlock'], power=dg['power'], rarityAdd=dg['rar'],
-                             prefix=dg.get('prefix', 'B'), line=dg['line'], color=dg['bg'], **({'rules': ['番付を反転']} if dg['id'] == 'yaneura' else {})))
+                             prefix=dg.get('prefix', 'B'), line=dg['line'], color=dg['bg'], **({'rules': ['番付を反転']} if dg['id'] == 'yaneura' else {}), **({'godLuck': dg['godLuck']} if dg.get('godLuck') else {})))
     # 鍵：本坑の決まった層で、まれに出る
     key_layers = {'sv_key_yatai': [1, 2], 'sv_key_yu': [2, 3], 'sv_key_koujou': [3, 4], 'sv_key_urayama': [4, 5]}
     key_names = {'sv_key_yatai': '屋台の暖簾の切れ端', 'sv_key_yu': '湯けむり坑の下足札', 'sv_key_koujou': '廃工場の入館証', 'sv_key_urayama': '裏山の鳥居の鍵'}

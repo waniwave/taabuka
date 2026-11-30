@@ -97,7 +97,7 @@ export function createDive(base, o) {
     pouch: [], charm: (o.charm || []).map((x) => ({ ...x })),
     carry: { pouch: o.carry?.pouch ?? E.carry.pouch, charm: Math.min(dm.charmSlotsMax ?? Infinity, Math.max(0, (o.carry?.charm ?? E.carry.charm) + (dm.charmSlots || 0))), ...(o.carry?.maxPlay ? { maxPlay: o.carry.maxPlay } : {}) },
     sudomari: !!o.sudomari, battleState: null,
-    zeni: 0, pity: { ...(o.pity || {}) }, greed: 0, banzuke, handLevels: {}, guestState: { ...(g.state || {}), ...(o.guestState || {}) }, presence: 0, rules: [],
+    zeni: 0, pity: { ...(o.pity || {}) }, greed: 0, godLuck: o.dungeon && content.dungeons?.[o.dungeon]?.godLuck ? content.dungeons[o.dungeon].godLuck : 1, banzuke, handLevels: {}, guestState: { ...(g.state || {}), ...(o.guestState || {}) }, presence: 0, rules: [],
     bosses: {}, map: null, row: 0, floorBanzuke: { ...banzuke },
     phase: 'map', here: null, battle: null, chase: null, reward: null, shop: null, bath: null, event: null, exit: null, landing: null,
     events: [], seenEv: [...(o.seenEvents || [])], flags: { used: {}, godRolled: false, ev: {} }, result: null,
@@ -147,7 +147,9 @@ const parseRule = (r) => (typeof r === 'string' ? { name: r, params: {} } : (() 
 /** 底の呪いを1つ足す（重ねられないものは1回まで）。週替わり挑戦の始めにも使う */
 export function addCurse(base, D, L, floor, salt = 'curse') {
   const have = new Set((D.curses || []).map((c) => c.id));
-  const cand = L.curses.filter((c) => c.stack || !have.has(c.id));
+  // 重ねられる呪いも stackMax（ふつう3）回まで。100階まで潜っても手札が尽きないように
+  const count = (id) => (D.curses || []).filter((x) => x.id === id).length;
+  const cand = L.curses.filter((c) => (c.stack ? count(c.id) < (c.stackMax ?? 3) : !have.has(c.id)));
   if (!cand.length) return null;
   const c = Rng.child(D.seed, salt, floor).pick(cand);
   (D.curses ||= []).push({ id: c.id, name: c.name, text: c.text, floor });
@@ -281,21 +283,6 @@ function eventWeight(e) { return e.needFlag ? 6 : e.guest ? 4 : e.dungeon ? 3 : 
 export function gradeWeights(base, D, floor = D.floor) {
   const { content } = base;
   const E = econ(base);
-  // 極神枠（B16 から。ほかの出方は変えない）
-  const gods = content.godIds || [];
-  if (gods.length && !o.noGod) {
-    D.godN = (D.godN || 0) + 1;
-    const gr = Rng.child(D.seed, 'god', D.godN);
-    const PT = econ(base).pity || {};
-    const gOn = floor >= (base.balance.economy.god?.from ?? 16);
-    if (gOn) D.pity = { ...(D.pity || {}), g: (D.pity?.g || 0) + 1 };
-    if (gOn && (gr.chance(godChance(base, D, floor)) || (PT.god && D.pity.g >= PT.god))) {
-      D.pity.g = 0;
-      (D.stats.jackpots ||= []).push({ floor, what: 'god' });
-      const id = gr.pick(gods);
-      return { id, origin: 'orig', rar: balance.rarity.order.at(-1) };
-    }
-  }
   const L = layerAt(content, floor, D.dungeon);
   const no = L ? layerNo(content, L) : 99;
   const w = { ...(E.gradeWeights[`layer${no}`] || E.gradeWeights.deep) };
@@ -337,6 +324,21 @@ function rollCard(base, D, rng, floor, o = {}) {
       const id = jr.pick(jokes);
       const def = content.cards[id];
       return { id, origin: 'orig', rar: floorRarity(balance, def) };
+    }
+  }
+  // 極神枠（B16 から。ほかの出方は変えない）
+  const gods = content.godIds || [];
+  if (gods.length && !o.noGod) {
+    D.godN = (D.godN || 0) + 1;
+    const gr = Rng.child(D.seed, 'god', D.godN);
+    const PT = econ(base).pity || {};
+    const gOn = floor >= (base.balance.economy.god?.from ?? 16);
+    if (gOn) D.pity = { ...(D.pity || {}), g: (D.pity?.g || 0) + 1 };
+    if (gOn && (gr.chance(godChance(base, D, floor)) || (PT.god && D.pity.g >= PT.god))) {
+      D.pity.g = 0;
+      (D.stats.jackpots ||= []).push({ floor, what: 'god' });
+      const id = gr.pick(gods);
+      return { id, origin: 'orig', rar: balance.rarity.order.at(-1) };
     }
   }
   const L = layerAt(content, floor, D.dungeon);
@@ -1290,12 +1292,12 @@ function diveSignal(base, D, signal) {
 function endDive(base, D, outcome, via) {
   if (D.result) return D;
   if (outcome === 'escaped') diveSignal(base, D, '脱出時');
+  const saved = outcome === 'escaped' ? [] : [...D.deck.filter((c) => c.kata?.length).map((c) => ({ ...c, type: 'card' })), ...(D.god?.keepPouch ? D.pouch : [])];
   const kept = outcome === 'escaped'
     ? [...D.deck.map((c) => ({ ...c, type: 'card' })), ...D.seats.map((r) => ({ ...r, type: 'regular' })), ...D.relics.map((r) => ({ ...r, type: 'relic' })),
       ...D.items.map((i) => ({ ...i, type: 'item' })), ...D.pouch, ...D.charm]
     : [...D.charm.slice(), ...saved];
   // 未帰還：型の付いた札は宿に戻る（型は稽古場に残る）。三途の川で釣りなら懐も戻る
-  const saved = outcome === 'escaped' ? [] : [...D.deck.filter((c) => c.kata?.length).map((c) => ({ ...c, type: 'card' })), ...(D.god?.keepPouch ? D.pouch : [])];
   const lost = outcome === 'escaped' ? [] : [...(D.god?.keepPouch ? [] : D.pouch), ...D.deck.filter((c) => !c.kata?.length).map((c) => ({ ...c, type: 'card' }))];
   const relicCash = outcome === 'escaped' ? D.relics.filter((r) => !r.guest).reduce((s, r) => s + (econ(base).relicCash[base.content.relics?.[r.id]?.grade] ?? 0), 0) : 0;
   D.result = {

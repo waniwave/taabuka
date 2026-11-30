@@ -692,7 +692,8 @@ export function dungeonList(base, H) {
   const C = base.content;
   const ds = decorState(base, H);
   const all = Object.values(C.dungeons || {});
-  const clearAll = all.filter((d) => !d.unlock?.clearAll).every((d) => H.records.dgClear?.[d.id]);
+  const clearAll = all.filter((d) => !d.unlock?.clearAll && !d.unlock?.god).every((d) => H.records.dgClear?.[d.id]);
+  const godSeen = (H.kata?.length || 0) > 0 || H.stash.some((x) => x.type === 'card' && C.cards[x.id]?.god?.length && C.sets?.[C.cards[x.id].set]?.god) || !!H.records.godSeen;
   const out = [{ id: 'honko', name: '本坑', open: true, line: '宿の床下に、ター深がある。', cats: [], prefix: 'B' }];
   for (const d of all) {
     const u = d.unlock || {};
@@ -700,6 +701,7 @@ export function dungeonList(base, H) {
     if (u.key) { open = (H.dungeons || []).includes(d.id); how = `鍵「${C.souvenirs[u.key]?.name ?? u.key}」を本坑で拾って持ち帰る`; }
     else if (u.rank != null) { open = ds.rankIx >= u.rank; how = `宿の格「${C.decor?.ranks?.[u.rank]?.name ?? u.rank}」になる`; }
     else if (u.clearAll) { open = clearAll; how = 'ほかの全ての穴の層主（3層め）を倒す'; }
+    else if (u.god) { open = godSeen; how = '極神札を宿に持ち帰る'; }
     out.push({ ...d, open, how, cleared: !!H.records.dgClear?.[d.id], deepest: H.records.deepestDg?.[d.id] ?? 0 });
   }
   return out;
@@ -963,12 +965,13 @@ export function finishDive(base, H, D) {
   // 見た謎を覚える（宿泊客の連作の続きが出るように）
   if (D.events?.length) R.seenEvents = [...new Set([...(R.seenEvents || []), ...D.events])];
 
+  if (D.result.outcome === 'escaped' && [...D.deck, ...D.pouch, ...D.charm].some((x) => C.cards[x.id]?.god?.length && C.sets?.[C.cards[x.id].set]?.god)) R.godSeen = true;
   // 天井の数は潜行をまたいで残る
   if (D.pity) H.pity = { ...D.pity };
   // ジャックポットの噂（掲示板の祭り）
   for (const j of D.stats.jackpots || []) {
     const lines = j.what === 'god' ? [`B${j.floor}で極神出たらしい`, 'マジかよ', 'スクショはよ', 'ソース：宿の掲示板'] : [`B${j.floor}でミシック引いたやつおる`, '天井だろ', '羨ましい'];
-    (H.matsuri ||= []).unshift({ t: Date.now(), floor: j.floor, what: j.what, lines, dive: H.records.dives });
+    (H.matsuri ||= []).unshift({ floor: j.floor, what: j.what, lines, dive: H.records.dives });
   }
   if (H.matsuri) H.matsuri.length = Math.min(H.matsuri.length, 30);
   if (D.result.outcome === 'escaped') {
