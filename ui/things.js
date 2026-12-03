@@ -2,7 +2,7 @@
 import { h, tip, esc, sheet, toast } from './dom.js';
 import { souvenirsOf } from '../engine/meta.js';
 import { premium } from './premium.js';
-import { grows, growShort, growLine, RAR_RANK } from './labels.js';
+import { grows, growShort, growLine, RAR_RANK, kataLines } from './labels.js';
 import { GRADE_COLOR, catGlyph, catColor, kwLines, ORIGIN_MARK, ORIGIN_JA, RAR_VAR, RAR_SHORT, rarOfCard, rarStars, rarHead, fxText, rarNote, affixLines, attrText, comboLines } from './labels.js';
 import { nameOf, sellValue } from '../engine/dive.js';
 
@@ -28,6 +28,7 @@ export function thingTip(base, x) {
     lines.push(...kwLines(def, def?.text ? fxText(def.text, base.balance, r) : '効果なし').filter(Boolean));
     const note = rarNote({ balance: base.balance }, x, def);
     if (note) lines.push(`<span class="q">${esc(note)}</span>`);
+    lines.push(...kataLines(base.content, x));
     lines.push(...comboLines(base.content, x.id));
     for (const a of affixLines(base.content, x.ins)) lines.push(`<span class="ins${a.mythic ? ' m' : ''}">◆${esc(a.name)}：${esc(a.text)}</span>`);
   } else lines.push(...(def?.kwList?.length ? kwLines(def) : [esc(def?.text ?? (def?.use ? `使い道：${def.use}` : ''))]).filter(Boolean));
@@ -72,6 +73,7 @@ export function tileEl(base, x, opt = {}) {
   ];
   const el = h(`button.tile.t-${x.type}${opt.on ? '.took' : ''}${opt.focus ? '.focus' : ''}`, { type: 'button', style: { '--g': GRADE_COLOR[def?.grade] ?? 'var(--line)' }, onclick: opt.onclick }, kids);
   if (isCard) { el.classList.add(`r-${r}`); premium(el, r, x.ins, base.content); }
+  if (x.kata?.length) { el.classList.add('haskata'); el.append(h('span.kataseal', { text: x.kata.length > 1 ? `型${x.kata.length}` : '型' })); }
   return el;
 }
 
@@ -84,6 +86,7 @@ export function thingEl(base, x, opt = {}) {
     kids.push(h('span.sub', {}, [...cats.map((c) => h('span.glyph', { style: { background: catColor(c) } }, [catGlyph(c)])),
       h('span.rr', { text: rarStars(rarOfCard(base.balance, x, def)), title: rarOfCard(base.balance, x, def) }),
       ...(x.ins?.length ? [h('span.ed', { text: ` ◆${x.ins.length}` })] : []),
+      ...(x.kata?.length ? [h('span.kataseal.inline', { text: `型${x.kata.length}` })] : []),
       ...[x.enh, x.ed, x.seal].filter(Boolean).map((t) => h('span.ed', { text: ` ${t}` }))]));
   } else kids.push(h('span.sub', { text: { regular: '常連客', relic: '置物', item: 'お品書き', souvenir: `お土産・重さ${def?.weight ?? 1}` }[x.type] ?? '' }));
   if (grows(def)) kids[kids.length - 1].append(h('span.growb', { text: growShort(def, x) }));

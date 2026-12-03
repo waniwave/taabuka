@@ -126,6 +126,20 @@ export function kwLines(def, body = def?.text ?? '') {
 }
 
 /** 札の説明（押すと出る） */
+/** 宿した型（極神札の力）の説明行。同じカテゴリなら1.5倍 */
+export function kataLines(content, c) {
+  if (!c?.kata?.length) return [];
+  const own = c.cat ?? c.mod?.cat ?? content.cards[c.id]?.cat ?? [];
+  const out = [`<span class="kata-h">型 ${c.kata.length}</span>`];
+  for (const gid of c.kata) {
+    const g = content.cards[gid];
+    if (!g) continue;
+    const same = (g.cat || []).some((x) => own.includes(x));
+    out.push(`<span class="kata-l"><b>【${esc(g.name)}】</b>${esc(g.text || '')}${same ? '<span class="kata-x">同じカテゴリ×1.5</span>' : ''}</span>`);
+  }
+  return out;
+}
+
 export function cardTip(env, c, B = null) {
   if (c.faceDown) return '<b>？</b><br><span class="q">裏向き。出せるが中身が見えない</span>';
   const def = env.content.cards[c.id] || {};
@@ -140,6 +154,7 @@ export function cardTip(env, c, B = null) {
   const note = rarNote(env, c, def);
   if (note) lines.push(`<span class="q">${esc(note)}</span>`);
   lines.push(...comboLines(env.content, c.id));
+  lines.push(...kataLines(env.content, c));
   for (const a of affixLines(env.content, c.ins)) lines.push(`<span class="ins${a.mythic ? ' m' : ''}">◆${esc(a.name)}：${esc(a.text)}</span>`);
   for (const a of attrText(env.balance, c)) lines.push(esc(a));
   if (grows(def) && !fake) lines.push(growLine(def, c));
