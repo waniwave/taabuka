@@ -7,7 +7,7 @@ import { shihanInfo } from '../../engine/keiko.js';
 import { innArt } from '../innart.js';
 import { innSection } from '../innsec.js';
 import { h, tip, toast, pick, sheet, holdButton, esc, confirmSheet } from '../dom.js';
-import { thingEl, pickThing, thingTip, tileEl } from '../things.js';
+import { thingEl, pickThing, thingTip, tileEl, pickCardGrid } from '../things.js';
 import { catColor, catGlyph, slotLabel, rarOfCard, ATTR_KIND, attrExplain, comboEffText, floorName } from '../labels.js';
 import { num as format } from '../num.js';
 import { SE } from '../audio/audio.js';
@@ -359,7 +359,12 @@ export function facilityScreen(ctx, id) {
       label: '札に宿す', ok: true,
       run: async () => {
         const cards = H.stash.filter((x) => x.type === 'card' && !C.cards[x.id]?.god && !(x.kata || []).includes(gid) && (x.kata?.length || 0) < K.per);
-        const u = await pickThing(base, app, `「${C.cards[gid].name}」を宿す札`, cards, { note: '同じカテゴリの札に宿すと1.5倍。宿した札は未帰還でも宿に戻る', yes: '宿す', price: (x) => `${kataCost(base, H, x.uid).zeni}` });
+        const gcats = C.cards[gid].cat || [];
+        const same = (x) => (x.mod?.cat ?? C.cards[x.id]?.cat ?? []).some((c) => gcats.includes(c));
+        const u = await pickCardGrid(base, app, `「${C.cards[gid].name}」を宿す札`, cards, {
+          note: '同じカテゴリの札に宿すと1.5倍（金の枠）。宿した札は未帰還でも宿に戻る',
+          yes: '宿す', price: (x) => `${kataCost(base, H, x.uid).zeni}`, good: same, goodLabel: '同じカテゴリ', badge: (x) => (x.kata?.length ? `型${x.kata.length}` : null),
+        });
         if (u) act(() => { putKata(base, H, u, gid); toast(`型を宿した`); });
       },
     })), 'まだ無い'));

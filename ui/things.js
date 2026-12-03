@@ -2,7 +2,7 @@
 import { h, tip, esc, sheet, toast } from './dom.js';
 import { souvenirsOf } from '../engine/meta.js';
 import { premium } from './premium.js';
-import { grows, growShort, growLine } from './labels.js';
+import { grows, growShort, growLine, RAR_RANK } from './labels.js';
 import { GRADE_COLOR, catGlyph, catColor, kwLines, ORIGIN_MARK, ORIGIN_JA, RAR_VAR, RAR_SHORT, rarOfCard, rarStars, rarHead, fxText, rarNote, affixLines, attrText, comboLines } from './labels.js';
 import { nameOf, sellValue } from '../engine/dive.js';
 
@@ -123,6 +123,64 @@ export function pickThing(base, root, title, list, o = {}) {
         h('button.btn.main', { type: 'button', disabled: !cur, onclick: () => { done = true; s.close(); resolve(cur); } }, [o.yes ?? '決める']),
       ]),
     );
+    draw();
+  });
+}
+
+/**
+ * 札を格子で選ぶ（5列。並べ替え・カテゴリで絞り込み）。押すと下に説明、もう一度押すか「決める」で決定。
+ * o: { note, yes, price(x), badge(x) → 角の小さな印, good(x) → 目立たせる（同じカテゴリなど）, goodLabel }
+ */
+export function pickCardGrid(base, root, title, list, o = {}) {
+  return new Promise((resolve) => {
+    let cur = null; let done = false;
+    let sort = 'good'; let cat = null;
+    const order = new Map(list.map((x, i) => [x.uid, i]));
+    const catsOf = (x) => x.mod?.cat ?? defOf(base.content, x)?.cat ?? [];
+    const allCats = [...new Set(list.flatMap(catsOf))];
+    const rank = (x) => RAR_RANK[rarOfCard(base.balance, x, defOf(base.content, x))] ?? 0;
+    const SORT = [['good', o.goodLabel ?? 'おすすめ'], ['new', '新しい順'], ['rar', 'レアリティ'], ['name', '名前'], ['cat', 'カテゴリ']];
+    const s = sheet(root, [], { onClose: () => { if (!done) resolve(null); } });
+    s.el.classList.add('pickgrid');
+    const pick = (u) => { done = true; s.close(); resolve(u); };
+    const draw = () => {
+      let xs = list.filter((x) => !cat || catsOf(x).includes(cat));
+      const by = {
+        good: (a, b) => (o.good ? (o.good(b) ? 1 : 0) - (o.good(a) ? 1 : 0) : 0) || rank(b) - rank(a) || order.get(b.uid) - order.get(a.uid),
+        new: (a, b) => order.get(b.uid) - order.get(a.uid),
+        rar: (a, b) => rank(b) - rank(a) || nameOf(base, a).localeCompare(nameOf(base, b), 'ja'),
+        name: (a, b) => nameOf(base, a).localeCompare(nameOf(base, b), 'ja'),
+        cat: (a, b) => (catsOf(a)[0] ?? '').localeCompare(catsOf(b)[0] ?? '', 'ja') || rank(b) - rank(a),
+      }[sort];
+      xs = xs.slice().sort(by);
+      const focus = list.find((x) => x.uid === cur);
+      s.el.replaceChildren(
+        h('h2', { text: title }),
+        o.note ? h('p.q', { text: o.note }) : null,
+        h('div.pgsort', {}, [
+          h('div.seg', {}, SORT.map(([k, l]) => h(`button.chip${sort === k ? '.on' : ''}`, { type: 'button', onclick: () => { sort = k; draw(); } }, [l]))),
+          h('div.seg.cats', {}, [
+            h(`button.chip${!cat ? '.on' : ''}`, { type: 'button', onclick: () => { cat = null; draw(); } }, ['全部']),
+            ...allCats.map((c) => h(`button.chip.catchip${cat === c ? '.on' : ''}`, { type: 'button', style: { '--cc': catColor(c) }, onclick: () => { cat = cat === c ? null : c; draw(); } }, [catGlyph(c)])),
+          ]),
+        ]),
+        xs.length ? h('div.tgrid.pggrid', {}, xs.map((x) => {
+          const el = tileEl(base, x, {
+            focus: cur === x.uid, price: o.price?.(x),
+            onclick: () => { if (cur === x.uid) { pick(x.uid); return; } cur = x.uid; draw(); },
+          });
+          if (o.good?.(x)) el.classList.add('good');
+          const b = o.badge?.(x);
+          if (b) el.append(h('span.pgbadge', { text: b }));
+          return el;
+        })) : h('p.q', { text: '選べる札が無い' }),
+        h('div.detail.pgdetail', { html: focus ? thingTip(base, focus) : '<span class="q">押すと説明が出る。もう一度押すと決まる</span>' }),
+        h('div.row', {}, [
+          h('button.btn', { type: 'button', onclick: () => s.close() }, ['やめる']),
+          h('button.btn.main', { type: 'button', disabled: !cur, onclick: () => pick(cur) }, [cur && o.price ? `${o.yes ?? '決める'}（${o.price(focus)}）` : (o.yes ?? '決める')]),
+        ]),
+      );
+    };
     draw();
   });
 }

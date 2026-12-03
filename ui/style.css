@@ -1161,3 +1161,17 @@ header.top .gbar { flex-basis: 100%; }
 }
 /* 縦に並べてスクロールする箱の中身は縮めない（min-height を持つ行が縮んで次の行に重なっていた：図鑑など） */
 .zbody > *, .dive main.dv > *, .innmain > *, .fac main.ibody > * { flex-shrink: 0; }
+/* 札を格子で選ぶシート（稽古場の型など） */
+.sheet.pickgrid { display: flex; flex-direction: column; max-height: 88vh; }
+.sheet.pickgrid > * { flex-shrink: 0; }
+.pickgrid .pgsort { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; }
+.pickgrid .seg { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.pickgrid .seg::-webkit-scrollbar { display: none; }
+.pickgrid .chip { flex: 0 0 auto; padding: 3px 9px; border-radius: 14px; border: 1.5px solid var(--line); background: #fbf7ee; font-size: 12px; font-weight: 700; }
+.pickgrid .chip.on { background: #2a2520; color: #f6e8c6; border-color: #2a2520; }
+.pickgrid .catchip { border-color: var(--cc); color: var(--cc); min-width: 30px; }
+.pickgrid .catchip.on { background: var(--cc); color: #fff; }
+.pickgrid .pggrid { flex: 1 1 auto !important; min-height: 120px; overflow-y: auto; padding: 2px; }
+.pickgrid .tile.good { box-shadow: 0 0 0 2px #d4a017, 0 0 8px #ffcf40aa; }
+.pickgrid .pgbadge { position: absolute; left: 2px; bottom: 2px; z-index: 5; padding: 0 3px; border-radius: 3px; background: #6a2a8a; color: #fff; font-size: 9px; font-weight: 900; }
+.pickgrid .pgdetail { max-height: 22vh; overflow-y: auto; font-size: 13px; margin: 4px 0; }

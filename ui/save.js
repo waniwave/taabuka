@@ -74,9 +74,19 @@ export async function exportText(innStr, diveStr) {
 
 /** 文字列から { inn, dive } に */
 export async function importText(text) {
-  const t = String(text || '').trim().replace(/\s+/g, '');
-  if (!t.startsWith(PREFIX)) throw new Error('ター深の書き出しではない');
-  const [mode, b64] = [t.slice(PREFIX.length, PREFIX.length + 1), t.slice(PREFIX.length + 2)];
+  // 前後に余計な物（見えない文字・行番号・引用符・メモ）が付いていても、TAABUKA1: から先だけを読む
+  const raw = String(text || '');
+  const at = raw.indexOf(PREFIX);
+  if (at < 0) throw new Error('ター深の書き出しではない（TAABUKA1: で始まる文字列が見つからない）');
+  const t = raw.slice(at + PREFIX.length);
+  const mode = t[0];
+  if (!['z', 'r'].includes(mode) || t[1] !== ':') throw new Error('書き出しの形が壊れている');
+  // base64 の文字だけ残す（改行・空白・見えない文字を除く。URL 用の -_ も直す）
+  let b64 = t.slice(2).replace(/-/g, '+').replace(/_/g, '/');
+  const end = b64.search(/[^A-Za-z0-9+/=\s\u200b-\u200d\ufeff]/);
+  if (end >= 0) b64 = b64.slice(0, end);
+  b64 = b64.replace(/[^A-Za-z0-9+/=]/g, '').replace(/=+$/, '');
+  b64 += '='.repeat((4 - (b64.length % 4)) % 4);
   let bytes = fromB64(b64);
   if (mode === 'z') {
     if (typeof DecompressionStream !== 'function') throw new Error('このブラウザでは読み込めない');
