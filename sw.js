@@ -334,7 +334,9 @@ const FILES = [
   './vendor/yaml.LICENSE',
   './vendor/yaml.mjs',
 ];
-const CACHE = `taabuka-${BUILD}`;
+// 置き場所ごとに別のキャッシュ（同じ waniwave.com に旧版 /games/taabuka/ と新版 /taabuka/ が並ぶので、互いに消し合わない）
+const PREFIX = `taabuka@${new URL(self.registration.scope).pathname}-`;
+const CACHE = `${PREFIX}${BUILD}`;
 
 self.addEventListener('install', (e) => {
   // 一斉に頼むと GitHub Pages が 503 を返すことがあるので、6本ずつ、失敗したら間をおいて取り直す。
@@ -353,7 +355,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('taabuka-') && k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });
